@@ -610,9 +610,7 @@ const BTN_GHOST =
         slot.innerHTML =
           '<svg viewBox="0 0 24 24" class="h-16 w-16" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
       }
-      form.querySelector<HTMLElement>('[data-selected-name]')!.textContent = input.dataset.role
-        ? `${input.dataset.name} · ${input.dataset.role}`
-        : `${input.dataset.name}`;
+      form.querySelector<HTMLElement>('[data-selected-name]')!.textContent = input.dataset.name ?? '';
     };
 
     const fillSedeSummary = () => {
@@ -790,7 +788,6 @@ const BTN_GHOST =
         sedeName: string;
         sedeObj: Sede | null;
         barberName: string;
-        role: string;
         date: string;
         time: string;
         service?: string;
@@ -801,7 +798,7 @@ const BTN_GHOST =
       viaWhatsApp: boolean
     ) => {
       setText('[data-done-sede]', d.sedeName);
-      setText('[data-done-barber]', `${d.barberName}${d.role ? ' · ' + d.role : ''}`);
+      setText('[data-done-barber]', d.barberName);
       setText('[data-done-date]', formatDateEs(d.date));
       setText('[data-done-time]', formatHoraReserva(d.time));
       setText('[data-done-service]', d.service || 'Lo decido en la barbería');
@@ -875,7 +872,6 @@ const BTN_GHOST =
       const sedeObj = sedes.find((s) => s.id === sedeInput.value) ?? null;
       const sedeName = sedeInput.dataset.name ?? sedeLabelFor(sedeInput.value);
       const barberName = barberInput.dataset.name || barber?.name || barberInput.value;
-      const barberRole = barberInput.dataset.role || barber?.role || '';
       const data = {
         sede: sedeName,
         barber: barberName,
@@ -890,7 +886,6 @@ const BTN_GHOST =
         sedeName,
         sedeObj,
         barberName,
-        role: barberRole,
         date: data.date,
         time: data.time,
         service: data.service,

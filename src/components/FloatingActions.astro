@@ -1,0 +1,209 @@
+---
+import { Image } from 'astro:assets';
+import iconoWsp from '@/assets/icono_wsp.png';
+import { whatsappUrl } from '@/data/contact';
+
+/**
+ * Botones flotantes fijos, esquina inferior derecha: WhatsApp de consultas
+ * (siempre visible) y volver arriba (aparece al hacer scroll, igual que
+ * antes). Única instancia, montada en BaseLayout.astro.
+ *
+ * Todas las sedes comparten el mismo número de WhatsApp (src/data/contact.ts);
+ * si en el futuro cada una tuviera un número propio, aquí se agregaría el
+ * mini-menú con las dos sedes antes de abrir el chat.
+ *
+ * El ícono (src/assets/icono_wsp.png) ya es el logo completo (globo verde +
+ * teléfono blanco); el botón no tiene fondo ni círculo propios, solo el
+ * contorno blanco que se le agrega vía filter (ver [data-fab-icon] abajo) para
+ * despegarlo del fondo oscuro, igual que el logo oficial.
+ */
+const whatsapp = whatsappUrl('Hola, tengo una consulta sobre Jhonnatan The Barber.');
+---
+
+<a
+  href={whatsapp}
+  target="_blank"
+  rel="noopener noreferrer"
+  data-fab-whatsapp
+  aria-label="Escríbenos por WhatsApp"
+  class="group fixed bottom-[calc(24px+env(safe-area-inset-bottom))] right-4 z-30 inline-flex h-14 w-14 items-center justify-center rounded-full data-[hidden=true]:pointer-events-none data-[hidden=true]:opacity-0 sm:right-6"
+>
+  <span
+    data-fab-ring
+    class="pointer-events-none absolute inset-0 rounded-full border-2 border-[#25D366] opacity-0"
+    aria-hidden="true"
+  ></span>
+  <Image
+    src={iconoWsp}
+    alt=""
+    aria-hidden="true"
+    width={168}
+    height={168}
+    format="png"
+    data-fab-icon
+    class="h-[86%] w-[86%] object-contain"
+  />
+
+  <span
+    data-fab-tooltip
+    role="tooltip"
+    class="pointer-events-none absolute right-full top-1/2 mr-3 -translate-y-1/2 whitespace-nowrap rounded border border-brass/60 bg-night px-3 py-1.5 text-sm text-cream/75 opacity-0 sm:text-lg"
+  >
+    ¿Dudas? Escríbenos
+  </span>
+</a>
+
+<button
+  type="button"
+  data-scroll-top
+  aria-label="Volver al inicio de la página"
+  class="fixed bottom-[calc(96px+env(safe-area-inset-bottom))] right-4 z-30 inline-flex h-14 w-14 translate-y-4 items-center justify-center rounded-full border-2 border-brass-light bg-night text-gold opacity-0 shadow-[0_0_0_1px_rgba(0,0,0,0.6)] transition-all duration-300 hover:bg-gold hover:text-night focus-visible:outline-2 pointer-events-none data-[visible=true]:pointer-events-auto data-[visible=true]:translate-y-0 data-[visible=true]:opacity-100 data-[hidden=true]:!pointer-events-none data-[hidden=true]:!opacity-0 sm:right-6"
+>
+  <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+    <path d="M12 19V5M5 12l7-7 7 7" stroke-linecap="round" stroke-linejoin="round"></path>
+  </svg>
+</button>
+
+<style>
+  /* Logo oficial de WhatsApp (PNG, círculo + teléfono ya incluidos): el botón
+     solo aporta escala y foco; sin fondo ni borde circular propios. El
+     contorno blanco y la sombra para despegarlo del fondo viven en el filtro
+     del ícono (data-fab-icon), no en el botón. */
+  [data-fab-whatsapp] {
+    transition: transform 120ms ease;
+  }
+  [data-fab-whatsapp]:active {
+    transform: scale(0.96);
+  }
+  [data-fab-whatsapp]:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 3px;
+  }
+
+  /* Contorno blanco que sigue la silueta del globo (incluida la colita),
+     encadenando drop-shadow sin desenfoque en 8 direcciones + una sombra
+     suave final para despegarlo del fondo oscuro. */
+  [data-fab-icon] {
+    filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff)
+      drop-shadow(1.5px 1.5px 0 #fff) drop-shadow(-1.5px -1.5px 0 #fff) drop-shadow(1.5px -1.5px 0 #fff)
+      drop-shadow(-1.5px 1.5px 0 #fff) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
+  }
+
+  /* Tooltip: solo con puntero fino y hover real (no en touch), ~180ms, entrada con opacidad + 4px. */
+  @media (hover: hover) and (pointer: fine) {
+    [data-fab-whatsapp] {
+      transition: transform 180ms ease;
+    }
+    [data-fab-whatsapp]:hover {
+      transform: scale(1.06);
+    }
+
+    [data-fab-tooltip] {
+      transition:
+        opacity 180ms cubic-bezier(0.23, 1, 0.32, 1),
+        transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+      transform: translateX(4px);
+    }
+    [data-fab-whatsapp]:hover [data-fab-tooltip],
+    [data-fab-whatsapp]:focus-visible [data-fab-tooltip] {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  /* Pulso único (anillo verde que se expande y se desvanece), disparado una vez por el script. */
+  [data-fab-ring].is-pulsing {
+    animation: fab-pulse 1100ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  @keyframes fab-pulse {
+    0% {
+      opacity: 0.6;
+      transform: scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.6);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-fab-whatsapp],
+    [data-fab-whatsapp]:hover,
+    [data-fab-whatsapp]:active {
+      transform: none;
+    }
+    [data-fab-tooltip] {
+      transition: none;
+      transform: none;
+    }
+    [data-fab-ring].is-pulsing {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  const whatsappBtn = document.querySelector<HTMLAnchorElement>('[data-fab-whatsapp]');
+  const ring = document.querySelector<HTMLElement>('[data-fab-ring]');
+  const scrollTopBtn = document.querySelector<HTMLButtonElement>('[data-scroll-top]');
+
+  // --- Volver arriba: mismo comportamiento de siempre (aparece al hacer scroll) ---
+  if (scrollTopBtn) {
+    const update = () => scrollTopBtn.setAttribute('data-visible', String(window.scrollY > window.innerHeight * 0.6));
+    window.addEventListener('scroll', update, { passive: true });
+    update();
+    scrollTopBtn.addEventListener('click', () => {
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+    });
+  }
+
+  // --- Pulso único de ayuda en el botón de WhatsApp (una sola vez por sesión) ---
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (ring && !reduced && !sessionStorage.getItem('fab-whatsapp-pulsed')) {
+    sessionStorage.setItem('fab-whatsapp-pulsed', 'true');
+    window.setTimeout(() => {
+      ring.classList.add('is-pulsing');
+      ring.addEventListener('animationend', () => ring.classList.remove('is-pulsing'), { once: true });
+    }, 8000);
+  }
+
+  // --- Ocultar ambos botones mientras: el menú hamburguesa está abierto, el
+  // lightbox de la galería está abierto, o se está en el flujo de reserva. ---
+  const setHidden = (hidden: boolean) => {
+    whatsappBtn?.setAttribute('data-hidden', String(hidden));
+    whatsappBtn?.setAttribute('aria-hidden', String(hidden));
+    if (hidden) whatsappBtn?.setAttribute('tabindex', '-1');
+    else whatsappBtn?.removeAttribute('tabindex');
+    scrollTopBtn?.setAttribute('data-hidden', String(hidden));
+  };
+
+  const inBookingFlow = location.pathname.replace(/\/$/, '') === '/reservar';
+  let menuOpen = false;
+  let lightboxOpen = false;
+  const refresh = () => setHidden(inBookingFlow || menuOpen || lightboxOpen);
+
+  if (inBookingFlow) {
+    refresh();
+  } else {
+    const menuPanel = document.querySelector<HTMLElement>('[data-menu-panel]');
+    if (menuPanel) {
+      menuOpen = menuPanel.dataset.open === 'true';
+      new MutationObserver(() => {
+        menuOpen = menuPanel.dataset.open === 'true';
+        refresh();
+      }).observe(menuPanel, { attributes: true, attributeFilter: ['data-open'] });
+    }
+
+    const dialogs = Array.from(document.querySelectorAll<HTMLDialogElement>('dialog[data-lightbox]'));
+    if (dialogs.length) {
+      const checkLightboxes = () => {
+        lightboxOpen = dialogs.some((d) => d.open);
+        refresh();
+      };
+      dialogs.forEach((d) => {
+        new MutationObserver(checkLightboxes).observe(d, { attributes: true, attributeFilter: ['open'] });
+      });
+    }
+  }
+</script>

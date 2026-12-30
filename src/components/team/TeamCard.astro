@@ -5,12 +5,12 @@ import { sedeLabel, type TeamMember } from '@/data/team';
 /**
  * Tarjeta de equipo: misma tarjeta para las 7 personas (3:4, mismo borde,
  * misma doble capa desplazada, mismo hover). Jhonnatan solo se distingue por
- * su cargo ("Master Barber") y sus dos sedes; en todo lo demás es una tarjeta
- * más del equipo.
+ * sus dos sedes; en todo lo demás es una tarjeta más del equipo.
  *
  * `selectable` la convierte en un radio (paso 2 de la reserva): input oculto
- * + label, caption compacta (solo nombre y cargo, sin chip de sede ni
- * número) y una marca de verificación.
+ * + label, caption compacta (solo el nombre, sin chip de sede ni número) y
+ * una marca de verificación. El cargo (member.role) no se muestra en ningún
+ * caso: solo vive en src/data/team.ts para uso interno.
  */
 interface Props {
   member: TeamMember;
@@ -33,7 +33,7 @@ const PHOTO_FX = 'object-[center_25%] saturate-[.92] contrast-[1.04]';
   data-select-card={selectable ? 'true' : undefined}
   role={selectable ? 'radio' : undefined}
   aria-checked={selectable ? 'false' : undefined}
-  aria-label={selectable ? `Elegir a ${member.name}, ${member.role}` : undefined}
+  aria-label={selectable ? `Elegir a ${member.name}` : undefined}
   tabindex={selectable ? 0 : undefined}
 >
   {
@@ -43,7 +43,6 @@ const PHOTO_FX = 'object-[center_25%] saturate-[.92] contrast-[1.04]';
         name="barber"
         value={member.id}
         data-name={member.name}
-        data-role={member.role}
         required
         tabindex="-1"
         class="peer sr-only"
@@ -96,7 +95,6 @@ const PHOTO_FX = 'object-[center_25%] saturate-[.92] contrast-[1.04]';
 
       <div class="absolute inset-x-0 bottom-0 p-[14px] lg:p-[29px]">
         <h3 class="text-2xl font-semibold leading-tight text-cream [text-shadow:0_1px_8px_rgba(0,0,0,0.6)] sm:text-3xl sm:[text-shadow:none]">{member.name}</h3>
-        <p class="mt-1 text-sm font-semibold uppercase tracking-[0.14em] text-gold sm:text-base">{member.role}</p>
         {!selectable && <span class={`mt-2 inline-block ${PILL}`}>Sede {sedeLabel(member.sedes)}</span>}
       </div>
     </div>

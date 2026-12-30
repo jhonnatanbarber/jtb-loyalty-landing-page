@@ -74,7 +74,7 @@ function getTeam(): TeamMember[] {
       role,
       sedes,
       photo: mod.default,
-      alt: `${name}, ${role} de Jhonnatan The Barber, sede ${sedeLabel(sedes)}`,
+      alt: `${name}, de Jhonnatan The Barber, sede ${sedeLabel(sedes)}`,
     };
   });
 

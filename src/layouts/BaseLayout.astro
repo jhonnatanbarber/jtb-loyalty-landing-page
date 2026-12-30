@@ -1,5 +1,6 @@
 ---
 import '@/styles/global.css';
+import FloatingActions from '@/components/FloatingActions.astro';
 
 interface Props {
   title?: string;
@@ -32,12 +33,16 @@ const { title = 'Jhonnatan The Barber' } = Astro.props;
   <body>
     <slot />
 
+    <FloatingActions />
+
     <script>
       // Cualquier botón de reserva por WhatsApp lleva primero al formulario de reserva.
+      // El botón flotante de consultas (FloatingActions.astro) queda fuera: ese
+      // siempre debe abrir el chat directo, nunca la reserva.
       document.addEventListener('click', (e) => {
         if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         const a = (e.target as Element).closest<HTMLAnchorElement>('a[href*="wa.me"]');
-        if (!a) return;
+        if (!a || a.closest('[data-fab-whatsapp]')) return;
         e.preventDefault();
         const text = new URL(a.href).searchParams.get('text') ?? '';
         const promo = text.match(/promoci[óo]n\s+(.+)$/i)?.[1];
