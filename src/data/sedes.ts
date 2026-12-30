@@ -1,6 +1,6 @@
 import type { ImageMetadata } from 'astro';
 import { whatsappUrl } from './contact';
-import { OPEN_HOUR, CLOSE_HOUR } from './booking';
+import { BUSINESS_HOURS_LABEL } from './booking';
 import type { SedeCode } from './team';
 
 export interface SedePhoto {
@@ -28,13 +28,8 @@ export interface Sede {
   photos: SedePhoto[];
 }
 
-const formatHour = (h: number): string => {
-  const period = h < 12 ? 'a. m.' : 'p. m.';
-  const h12 = h % 12 === 0 ? 12 : h % 12;
-  return `${String(h12).padStart(2, '0')}:00 ${period}`;
-};
-/** Mismo horario de atención que usa el formulario de reserva (OPEN_HOUR/CLOSE_HOUR). */
-const horario = `${formatHour(OPEN_HOUR)} – ${formatHour(CLOSE_HOUR)}`;
+/** Mismo horario de atención que usa el formulario de reserva (BUSINESS_HOURS). */
+const horario = BUSINESS_HOURS_LABEL;
 
 const mapEmbedUrl = (q: string) => `https://www.google.com/maps?q=${encodeURIComponent(q)}&output=embed`;
 const mapsDirUrl = (q: string) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}`;

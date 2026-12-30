@@ -23,12 +23,29 @@ import { formatHoraReserva } from '@/utils/time';
 // ---------------------------------------------------------------------------
 export const AVAILABILITY_API = ''; // TODO: URL de tu API
 
-// Atención de 09:00 a 21:00.
-export const OPEN_HOUR = 10;
-export const CLOSE_HOUR = 21;
-/** Cada cuántos minutos se ofrece una hora de inicio (30 = 09:00, 09:30, 10:00…). */
-export const SLOT_MINUTES = 30;
+/**
+ * Horario de atención: fuente única para toda la web (selector de horas de la
+ * reserva, "horario" de las sedes, etc.). Mismo horario completo para los dos
+ * locales y los siete barberos: no hay turnos ni cierres distintos por sede o
+ * por persona.
+ */
+export const BUSINESS_HOURS = { open: '10:00', close: '21:00', slotMinutes: 30 } as const;
+export const OPEN_HOUR = Number(BUSINESS_HOURS.open.slice(0, 2));
+export const CLOSE_HOUR = Number(BUSINESS_HOURS.close.slice(0, 2));
+/** Cada cuántos minutos se ofrece una hora de inicio (30 = 10:00, 10:30, 11:00…). */
+export const SLOT_MINUTES: number = BUSINESS_HOURS.slotMinutes;
 export const DAYS_AHEAD = 14;
+
+const formatHour12 = (hhmm: string): string => {
+  const [hStr, mStr] = hhmm.split(':');
+  const h = Number(hStr);
+  const period = h < 12 ? 'AM' : 'PM';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${mStr} ${period}`;
+};
+
+/** "10:00 AM – 9:00 PM": texto para mostrar el horario de atención en toda la web. */
+export const BUSINESS_HOURS_LABEL = `${formatHour12(BUSINESS_HOURS.open)} – ${formatHour12(BUSINESS_HOURS.close)}`;
 
 // TODO: duración real de cada servicio, en minutos (valores de EJEMPLO).
 export const DEFAULT_MINUTES = 30;
@@ -98,13 +115,14 @@ export interface BusyRange {
 }
 
 /**
- * ¿Se puede empezar a las `time` un servicio de `duration` minutos?
- * Debe terminar antes del cierre y no cruzarse con citas ya tomadas.
+ * ¿Se puede empezar a las `time` un servicio de `duration` minutos? Todos los
+ * horarios de atención (10:00 a 20:30) se pueden reservar con cualquier
+ * servicio: la duración elegida nunca bloquea un turno por sí sola, solo se
+ * usa para no cruzarse con citas ya tomadas (cuando exista la API real).
  */
 export const isSlotFree = (time: string, duration: number, busy: BusyRange[]): boolean => {
   const start = toMinutes(time);
   const end = start + duration;
-  if (end > CLOSE_HOUR * 60) return false;
   return busy.every((b) => end <= b.start || start >= b.end);
 };
 
