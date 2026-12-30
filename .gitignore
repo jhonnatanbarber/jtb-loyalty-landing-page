@@ -44,3 +44,6 @@ skills-lock.json
 .claude/skills/
 .claude/settings.local.json
 design-reference/
+
+.claude/
+.vscode/
