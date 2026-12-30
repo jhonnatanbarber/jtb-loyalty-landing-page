@@ -368,8 +368,10 @@ const BTN_GHOST =
     barbers,
     allSlots,
     toISODate,
+    toMinutes,
+    SLOT_MINUTES,
     formatDateEs,
-    getBusy,
+    getAvailability,
     isSlotFree,
     serviceMinutes,
     formatDuration,
@@ -381,6 +383,7 @@ const BTN_GHOST =
     sendViaCallMeBot,
     DAYS_AHEAD,
   } from '@/data/booking';
+  import type { BusyRange } from '@/data/booking';
   import { sedes } from '@/data/sedes';
   import type { Sede } from '@/data/sedes';
   import { formatHoraReserva } from '@/utils/time';
@@ -697,8 +700,19 @@ const BTN_GHOST =
       hintEl.classList.remove('hidden');
       legendEl.classList.add('hidden');
       legendEl.classList.remove('flex');
-      const busy = await getBusy(barber, date);
+      const sede = getSedeInput()?.value ?? '';
+      const slots = await getAvailability(sede, barber, date);
       if (id !== reqId) return; // llegó una consulta más nueva
+
+      // Hoy no hay API de reservas: getAvailability devuelve todo libre. Se
+      // reconstruyen rangos ocupados (vacíos por ahora) para el chequeo de
+      // solape por duración, listo para cuando la API traiga citas reales.
+      const busy: BusyRange[] = slots
+        .filter((s) => !s.free)
+        .map((s) => {
+          const start = toMinutes(s.time);
+          return { start, end: start + SLOT_MINUTES };
+        });
 
       const now = new Date();
       const isToday = date === toISODate(now);
@@ -723,15 +737,17 @@ const BTN_GHOST =
           const grid = document.createElement('div');
           grid.className = 'mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4';
           g.times.forEach((t) => {
-            const past = isToday && Number(t.slice(0, 2)) * 60 + Number(t.slice(3)) <= nowMin;
+            // Hoy: ya pasó o empieza en menos de 30 min → "No disponible".
+            // Cualquier día: ocupado de verdad (API) → "Ocupado".
+            const tooSoon = isToday && toMinutes(t) < nowMin + 30;
             const isBusy = !isSlotFree(t, dur, busy);
             const btn = document.createElement('button');
             btn.type = 'button';
-            if (isBusy || past) {
+            if (isBusy || tooSoon) {
               btn.disabled = true;
               btn.className =
                 btnBase + 'cursor-not-allowed border-dashed border-cream/25 text-cream/35 ';
-              btn.innerHTML = `<span class="block text-2xl font-semibold line-through">${t}</span><span class="block text-sm uppercase">${isBusy ? 'Ocupado' : 'Ya pasó'}</span>`;
+              btn.innerHTML = `<span class="block text-2xl font-semibold line-through">${t}</span><span class="block text-sm uppercase">${tooSoon ? 'No disponible' : 'Ocupado'}</span>`;
               btn.setAttribute('aria-label', `${t}, no disponible`);
             } else {
               free++;

@@ -108,57 +108,45 @@ export const isSlotFree = (time: string, duration: number, busy: BusyRange[]): b
   return busy.every((b) => end <= b.start || start >= b.end);
 };
 
-// --- Disponibilidad simulada -------------------------------------------------
-const hash = (s: string): number => {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return (h >>> 0) / 4294967295;
-};
-
-/** Genera citas de 30 o 60 min repartidas en el día, estables por barbero y fecha. */
-const simulateBusy = (barber: string, date: string): BusyRange[] => {
-  const out: BusyRange[] = [];
-  let m = OPEN_HOUR * 60;
-  while (m < CLOSE_HOUR * 60) {
-    if (hash(`${barber}|${date}|${m}`) < 0.3) {
-      const dur = hash(`${barber}|${date}|${m}|d`) < 0.4 ? 60 : 30;
-      out.push({ start: m, end: m + dur });
-      m += dur;
-    } else {
-      m += SLOT_MINUTES;
-    }
-  }
-  return out;
-};
+// --- Disponibilidad real (preparada para la API) -----------------------------
+/** Un horario de inicio y si está libre para ese barbero, esa sede y esa fecha. */
+export interface Slot {
+  time: string;
+  free: boolean;
+}
 
 type ApiBusy = string | { start: string; end: string };
 
-/** Citas tomadas de un barbero en una fecha (API real o simulada). */
-export async function getBusy(barber: string, date: string): Promise<BusyRange[]> {
+/**
+ * Disponibilidad de horarios de un barbero, en una sede, en una fecha.
+ *
+ * Hoy no existe AVAILABILITY_API, así que devuelve todos los horarios LIBRES
+ * (no hay ocupados de ejemplo). Cuando la API exista, esta es la ÚNICA función
+ * que hay que tocar: debe seguir devolviendo un Slot por cada hora de
+ * allSlots(), con `free` según las citas ya tomadas que traiga la API.
+ */
+export async function getAvailability(sede: string, barber: string, date: string): Promise<Slot[]> {
   if (AVAILABILITY_API) {
     try {
       const res = await fetch(
-        `${AVAILABILITY_API}?barber=${encodeURIComponent(barber)}&date=${encodeURIComponent(date)}`
+        `${AVAILABILITY_API}?sede=${encodeURIComponent(sede)}&barber=${encodeURIComponent(barber)}&date=${encodeURIComponent(date)}`
       );
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.busy)) {
-          return (data.busy as ApiBusy[]).map((b) =>
+          const busy: BusyRange[] = (data.busy as ApiBusy[]).map((b) =>
             typeof b === 'string'
               ? { start: toMinutes(b), end: toMinutes(b) + SLOT_MINUTES }
               : { start: toMinutes(b.start), end: toMinutes(b.end) }
           );
+          return allSlots().map((time) => ({ time, free: isSlotFree(time, SLOT_MINUTES, busy) }));
         }
       }
     } catch {
-      // Si la API falla, se cae a la simulación.
+      // Si la API falla, se cae a "todo libre".
     }
   }
-  await new Promise((r) => setTimeout(r, 350));
-  return simulateBusy(barber, date);
+  return allSlots().map((time) => ({ time, free: true }));
 }
 
 // --- Servicios para elegir (combobox del paso de fecha/datos) ---------------
