@@ -4,6 +4,7 @@ import { getTeam, TEAM_CARD_BASIS, TEAM_GRID_GAP } from '@/data/team';
 import SedeCard from '@/components/location/SedeCard.astro';
 import TeamCard from '@/components/team/TeamCard.astro';
 import ServiceCombobox from '@/components/booking/ServiceCombobox.astro';
+import ReceiptActions from '@/components/booking/ReceiptActions.astro';
 
 const team = getTeam();
 
@@ -255,7 +256,7 @@ const BTN_GHOST =
         Registramos tu solicitud. Te contactaremos al número que nos diste para confirmar tu cita.
       </p>
 
-      <div class="mt-10 rounded-lg border-2 border-[#22c55e]/70 bg-night/90 p-6 text-left sm:p-8">
+      <div data-receipt-card class="mt-10 rounded-lg border-2 border-[#22c55e]/70 bg-night/90 p-6 text-left sm:p-8">
         <p class="text-sm font-semibold uppercase tracking-[0.12em] text-[#4ade80] sm:text-base">Resumen de tu reserva</p>
 
         <div class="mt-5 flex items-center gap-4 border-b border-brass/30 pb-5">
@@ -296,6 +297,8 @@ const BTN_GHOST =
           </div>
         </dl>
       </div>
+
+      <ReceiptActions />
 
       <!-- Plan B (sin API): hay que enviar el mensaje por WhatsApp -->
       <div
@@ -379,6 +382,7 @@ const BTN_GHOST =
     DAYS_AHEAD,
   } from '@/data/booking';
   import { sedes } from '@/data/sedes';
+  import type { Sede } from '@/data/sedes';
   import { formatHoraReserva } from '@/utils/time';
 
   const wizard = document.querySelector<HTMLElement>('[data-wizard]');
@@ -781,7 +785,21 @@ const BTN_GHOST =
     };
     let lastWhatsApp = '';
 
-    const showDone = (d: { sedeName: string; barberName: string; role: string; date: string; time: string; service?: string; name: string; phone: string }, viaWhatsApp: boolean) => {
+    const showDone = (
+      d: {
+        sedeName: string;
+        sedeObj: Sede | null;
+        barberName: string;
+        role: string;
+        date: string;
+        time: string;
+        service?: string;
+        name: string;
+        phone: string;
+        code: string;
+      },
+      viaWhatsApp: boolean
+    ) => {
       setText('[data-done-sede]', d.sedeName);
       setText('[data-done-barber]', `${d.barberName}${d.role ? ' · ' + d.role : ''}`);
       setText('[data-done-date]', formatDateEs(d.date));
@@ -797,12 +815,29 @@ const BTN_GHOST =
       const fallback = form.querySelector<HTMLElement>('[data-done-fallback]')!;
       fallback.hidden = !viaWhatsApp;
       goTo(4);
+
+      // El comprobante (imagen para compartir/descargar) se genera en segundo plano
+      // apenas se muestra la confirmación, para que "Compartir" pueda llamarse de
+      // inmediato dentro del gesto del usuario (clave en iOS Safari).
+      document.dispatchEvent(
+        new CustomEvent('booking:receipt-ready', {
+          detail: {
+            sede: d.sedeObj,
+            sedeName: d.sedeName,
+            barberName: d.barberName,
+            date: d.date,
+            time: d.time,
+            code: d.code,
+          },
+        })
+      );
     };
 
     form.querySelector('[data-done-reopen]')?.addEventListener('click', () => {
       if (lastWhatsApp) window.open(lastWhatsApp, '_blank', 'noopener');
     });
     form.querySelector('[data-done-again]')?.addEventListener('click', () => {
+      document.dispatchEvent(new CustomEvent('booking:receipt-reset'));
       form.reset();
       dateEl.value = '';
       timeEl.value = '';
@@ -837,6 +872,7 @@ const BTN_GHOST =
       errorEl.classList.add('hidden');
 
       const barber = barbers.find((b) => b.id === barberInput.value);
+      const sedeObj = sedes.find((s) => s.id === sedeInput.value) ?? null;
       const sedeName = sedeInput.dataset.name ?? sedeLabelFor(sedeInput.value);
       const barberName = barberInput.dataset.name || barber?.name || barberInput.value;
       const barberRole = barberInput.dataset.role || barber?.role || '';
@@ -852,6 +888,7 @@ const BTN_GHOST =
       };
       const summary = {
         sedeName,
+        sedeObj,
         barberName,
         role: barberRole,
         date: data.date,
@@ -859,6 +896,7 @@ const BTN_GHOST =
         service: data.service,
         name,
         phone,
+        code: `JTB-${Math.floor(1000 + Math.random() * 9000)}`,
       };
 
       if (BOOKING_API || CALLMEBOT_APIKEY) {

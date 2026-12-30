@@ -1,5 +1,5 @@
 ---
-import { location } from '@/data/location';
+import { sedes } from '@/data/sedes';
 import { whatsappUrl } from '@/data/contact';
 
 const year = new Date().getFullYear();
@@ -46,22 +46,37 @@ const heading = 'text-sm font-semibold uppercase tracking-[0.12em] text-brass-li
     <!-- Contacto -->
     <div>
       <p class={heading}>Visítanos</p>
-      <address class="mt-4 not-italic text-base text-cream/75 sm:text-lg">
-        {location.address}<br />
-        {location.district}, {location.city}
-      </address>
-      <ul class="mt-2">
-        <li>
-          <a href={location.mapsUrl} target="_blank" rel="noopener noreferrer" class={`${linkClass} text-gold`}>
-            Cómo llegar
-          </a>
-        </li>
-        <li>
-          <a href={whatsappUrl()} target="_blank" rel="noopener noreferrer" class={`${linkClass} text-gold`}>
-            Reservar por WhatsApp
-          </a>
-        </li>
-      </ul>
+      <div class="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6">
+        {
+          sedes.map((sede) => (
+            <div>
+              <p class="text-base font-semibold text-cream sm:text-lg">{sede.nombre}</p>
+              <address class="mt-1 not-italic text-base text-cream/75 sm:text-lg">
+                {sede.direccionCorta[0]}
+                <br />
+                {sede.direccionCorta[1]}
+              </address>
+              <a
+                href={sede.mapsDirUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Cómo llegar a la ${sede.nombre}`}
+                class={`${linkClass} mt-1 text-gold`}
+              >
+                Cómo llegar
+              </a>
+            </div>
+          ))
+        }
+      </div>
+      <a
+        href={whatsappUrl()}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="mt-6 inline-flex min-h-16 w-full items-center justify-center rounded bg-gold px-8 font-sans text-lg font-semibold uppercase tracking-[0.06em] text-night transition-colors hover:bg-cream sm:w-auto"
+      >
+        Reservar por WhatsApp
+      </a>
     </div>
   </div>
 
@@ -95,9 +110,9 @@ const heading = 'text-sm font-semibold uppercase tracking-[0.12em] text-brass-li
           </svg>
           Libro de reclamaciones
         </a>
-        <a href="/sugerencias" class={`${linkClass} text-sm underline-offset-4 hover:underline sm:text-base`}>
+        <!-- <a href="/sugerencias" class={`${linkClass} text-sm underline-offset-4 hover:underline sm:text-base`}>
           Sugerencias
-        </a>
+        </a> -->
       </div>
     </div>
   </div>

@@ -15,6 +15,8 @@ export interface Sede {
   eyebrow?: string;
   nombre: string;
   direccion: string[];
+  /** Versión corta de la dirección (2 líneas), para el footer. */
+  direccionCorta: string[];
   referencia?: string;
   horario: string;
   mapsQuery: string;
@@ -61,6 +63,7 @@ interface SedeInput {
   eyebrow?: string;
   nombre: string;
   direccion: string[];
+  direccionCorta: string[];
   referencia?: string;
   mapsQuery: string;
 }
@@ -72,6 +75,7 @@ const sedeInputs: SedeInput[] = [
     eyebrow: 'Sede principal',
     nombre: 'Sede Pinar',
     direccion: ['Los Pinos 1449', 'Comas 15316', 'Lima, Perú'],
+    direccionCorta: ['Los Pinos 1449', 'Comas, Lima'],
     mapsQuery: 'Los Pinos 1449, Comas 15316, Lima, Perú',
   },
   {
@@ -79,6 +83,7 @@ const sedeInputs: SedeInput[] = [
     slug: 'alamo',
     nombre: 'Sede Álamo',
     direccion: ['Av. Collique 237', 'Comas 15314', 'Lima, Perú'],
+    direccionCorta: ['Av. Collique 237', 'Comas, Lima'],
     mapsQuery: 'Av. Collique 237, Comas 15314, Lima, Perú',
   },
 ];
@@ -96,6 +101,7 @@ export const sedes: Sede[] = sedeInputs.map((s) => {
     eyebrow: s.eyebrow,
     nombre: s.nombre,
     direccion: s.direccion,
+    direccionCorta: s.direccionCorta,
     referencia: s.referencia,
     horario,
     mapsQuery: s.mapsQuery,

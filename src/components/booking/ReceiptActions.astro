@@ -1,0 +1,165 @@
+---
+import { getImage } from 'astro:assets';
+import logoSrc from '@/assets/logo-v2.png';
+
+/**
+ * Botones "Compartir" / "Descargar comprobante" para el resumen de la
+ * reserva (paso 4). Reutilizan los mismos componentes de botón (relleno y
+ * contorno) que el resto del flujo; toda la lógica de imagen vive en
+ * src/utils/receipt-image.ts y se dispara con el evento `booking:receipt-ready`
+ * que despacha BookingForm.astro al mostrar la confirmación.
+ */
+const logo = await getImage({ src: logoSrc, width: 320, format: 'png' });
+
+const BTN_FILL =
+  'inline-flex min-h-16 w-full items-center justify-center rounded bg-gold px-8 font-sans text-lg font-semibold uppercase tracking-[0.06em] text-night transition-colors hover:bg-cream disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto';
+const BTN_OUTLINE =
+  'inline-flex min-h-16 w-full items-center justify-center rounded border-2 border-brass-light px-8 font-sans text-lg font-semibold uppercase tracking-[0.06em] text-gold transition-colors hover:bg-brass-light hover:text-night disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto';
+---
+
+<div data-receipt-actions data-logo-src={logo.src} data-export-ignore>
+  <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+    <button type="button" data-receipt-share hidden class={BTN_FILL}>
+      <span data-receipt-share-label>Compartir</span>
+    </button>
+    <button type="button" data-receipt-download class={BTN_OUTLINE}>
+      <span data-receipt-download-label>Descargar comprobante</span>
+    </button>
+  </div>
+
+  <p data-receipt-error role="alert" hidden class="mt-4 text-base font-semibold text-[#ff8a80] sm:text-lg">
+    No pudimos generar la imagen, intenta de nuevo.
+  </p>
+  <p data-receipt-help hidden class="mt-4 text-sm text-cream/60 sm:text-base">
+    Mantén presionada la imagen para guardarla.
+  </p>
+</div>
+
+<div
+  data-receipt-toast
+  hidden
+  class="fixed inset-x-0 bottom-6 z-50 flex justify-center px-4"
+  aria-live="polite"
+>
+  <p class="rounded-full border border-brass-light bg-night px-6 py-3 text-sm font-semibold text-gold shadow-lg sm:text-base">
+    Comprobante listo
+  </p>
+</div>
+
+<script>
+  import { buildReceiptBlob, receiptFilename } from '@/utils/receipt-image';
+  import type { Sede } from '@/data/sedes';
+  import { formatDateEs } from '@/data/booking';
+  import { formatHoraReserva } from '@/utils/time';
+
+  interface ReceiptReadyDetail {
+    sede: Sede | null;
+    date: string;
+    time: string;
+    sedeName: string;
+    barberName: string;
+    code: string;
+  }
+
+  const root = document.querySelector<HTMLElement>('[data-receipt-actions]')!;
+  const logoSrc = root.dataset.logoSrc ?? '';
+  const shareBtn = root.querySelector<HTMLButtonElement>('[data-receipt-share]')!;
+  const downloadBtn = root.querySelector<HTMLButtonElement>('[data-receipt-download]')!;
+  const downloadLabel = root.querySelector<HTMLElement>('[data-receipt-download-label]')!;
+  const errorEl = root.querySelector<HTMLElement>('[data-receipt-error]')!;
+  const helpEl = root.querySelector<HTMLElement>('[data-receipt-help]')!;
+  const toastEl = document.querySelector<HTMLElement>('[data-receipt-toast]')!;
+
+  const DOWNLOAD_LABEL = 'Descargar comprobante';
+  const BUSY_LABEL = 'Preparando imagen…';
+
+  let lastFile: File | null = null;
+  let lastBlob: Blob | null = null;
+  let lastFilename = 'reserva-jtb.png';
+  let lastShareText = '';
+
+  const showToast = () => {
+    toastEl.hidden = false;
+    window.setTimeout(() => {
+      toastEl.hidden = true;
+    }, 2500);
+  };
+
+  const setBusy = (busy: boolean) => {
+    downloadBtn.disabled = busy;
+    downloadLabel.textContent = busy ? BUSY_LABEL : DOWNLOAD_LABEL;
+    if (!shareBtn.hidden) shareBtn.disabled = busy;
+  };
+
+  const reset = () => {
+    lastFile = null;
+    lastBlob = null;
+    shareBtn.hidden = true;
+    errorEl.hidden = true;
+    helpEl.hidden = true;
+    setBusy(false);
+  };
+
+  document.addEventListener('booking:receipt-reset', reset);
+
+  document.addEventListener('booking:receipt-ready', async (e) => {
+    const detail = (e as CustomEvent<ReceiptReadyDetail>).detail;
+    reset();
+    setBusy(true);
+
+    const card = document.querySelector<HTMLElement>('[data-receipt-card]');
+    const blob = card
+      ? await buildReceiptBlob(card, logoSrc, { sede: detail.sede, date: detail.date, time: detail.time, code: detail.code })
+      : null;
+
+    setBusy(false);
+
+    if (!blob) {
+      errorEl.hidden = false;
+      return;
+    }
+
+    lastBlob = blob;
+    lastFilename = receiptFilename({ sede: detail.sede, date: detail.date, time: detail.time });
+    lastFile = new File([blob], lastFilename, { type: 'image/png' });
+    lastShareText = `Mi cita en ${detail.sedeName}: ${formatDateEs(detail.date)}, ${formatHoraReserva(detail.time)} con ${detail.barberName}.`;
+
+    if (navigator.canShare?.({ files: [lastFile] })) {
+      shareBtn.hidden = false;
+    }
+  });
+
+  shareBtn.addEventListener('click', () => {
+    if (!lastFile) return;
+    // Se llama de inmediato (sin await previo) para no perder el gesto del usuario en iOS.
+    navigator
+      .share({ files: [lastFile], title: 'Mi reserva en Jhonnatan The Barber', text: lastShareText })
+      .then(() => showToast())
+      .catch((err) => {
+        if (err?.name === 'AbortError') return;
+        errorEl.hidden = false;
+      });
+  });
+
+  downloadBtn.addEventListener('click', () => {
+    if (!lastBlob) return;
+    helpEl.hidden = true;
+    const url = URL.createObjectURL(lastBlob);
+    const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent);
+    if (isIOS) {
+      window.open(url, '_blank', 'noopener');
+      helpEl.hidden = false;
+      window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+      showToast();
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = lastFilename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast();
+  });
+</script>
