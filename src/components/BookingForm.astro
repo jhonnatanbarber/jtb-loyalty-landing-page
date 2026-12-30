@@ -1,13 +1,24 @@
 ---
-import BarberPicker from '@/components/BarberPicker.astro';
+import { sedes } from '@/data/sedes';
+import { getTeam, TEAM_CARD_BASIS, TEAM_GRID_GAP } from '@/data/team';
+import SedeCard from '@/components/location/SedeCard.astro';
+import TeamCard from '@/components/team/TeamCard.astro';
+import ServiceCombobox from '@/components/booking/ServiceCombobox.astro';
+
+const team = getTeam();
 
 const control =
   'mt-2 block w-full min-h-12 rounded border border-brass/60 bg-[#0e0e0e] px-4 py-3 font-sans text-base text-cream placeholder:text-cream/40 transition-colors focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/40 disabled:cursor-not-allowed disabled:opacity-50 sm:text-lg';
 const label = 'text-base font-semibold text-cream sm:text-lg';
 const steps = [
-  { n: 1, text: 'Elige tu barbero' },
-  { n: 2, text: 'Fecha y datos' },
+  { n: 1, text: 'Sede' },
+  { n: 2, text: 'Barbero' },
+  { n: 3, text: 'Fecha y datos' },
 ];
+/** Dos tarjetas iguales lado a lado desde tablet (gap 20px); apiladas en móvil. */
+const SEDE_CARD_WIDTH = 'shrink-0 grow-0 basis-full sm:basis-[calc((100%-20px)/2)] lg:basis-[calc((100%-32px)/2)]';
+const BTN_GHOST =
+  'inline-flex min-h-16 w-full items-center justify-center rounded border-2 border-brass-light px-8 font-sans text-lg font-semibold uppercase tracking-[0.06em] text-gold transition-colors hover:bg-brass-light hover:text-night sm:w-auto';
 ---
 
 <div data-wizard>
@@ -16,7 +27,7 @@ const steps = [
     {
       steps.map((s, i) => (
         <>
-          <li class="flex w-28 shrink-0 flex-col items-center text-center sm:w-36">
+          <li class="flex w-20 shrink-0 flex-col items-center text-center sm:w-36">
             <button
               type="button"
               data-step-btn={s.n}
@@ -26,7 +37,7 @@ const steps = [
             >
               <span data-step-num>{s.n}</span>
             </button>
-            <span class="mt-3 text-base font-semibold text-cream/90 sm:text-lg">{s.text}</span>
+            <span class="mt-3 text-sm font-semibold text-cream/90 sm:text-lg">{s.text}</span>
           </li>
           {i < steps.length - 1 && (
             <li aria-hidden="true" class="mt-7 h-1 flex-1 rounded bg-brass/40">
@@ -39,52 +50,96 @@ const steps = [
   </ol>
 
   <form data-booking-form novalidate class="mt-12">
-    <!-- PASO 1: barbero -->
+    <!-- PASO 1: sede -->
     <section data-step="1">
-      <h2 class="text-center text-3xl font-semibold uppercase tracking-[0.04em] sm:text-4xl">
-        ¿Con quién quieres cortarte?
+      <h2 tabindex="-1" aria-live="polite" class="text-center text-3xl font-semibold uppercase tracking-[0.04em] outline-none sm:text-4xl">
+        ¿A qué sede quieres ir?
       </h2>
-      <p class="mx-auto mt-3 max-w-xl text-center text-lg text-cream/75 sm:text-xl">
-        Toca la foto del barbero que prefieras.
+      <p class="mt-3 text-center text-lg text-cream/75 sm:text-xl">Toca una sede para continuar.</p>
+
+      <div class="mx-auto mt-8 w-[90vw] max-w-[1200px] px-8">
+        <div data-sede-grid role="radiogroup" aria-label="Elegir sede" class="flex flex-wrap justify-center gap-[20px] lg:gap-[32px]">
+          {sedes.map((sede) => <SedeCard sede={sede} selectable class={SEDE_CARD_WIDTH} />)}
+        </div>
+      </div>
+    </section>
+
+    <!-- PASO 2: barbero -->
+    <section data-step="2" hidden>
+      <h2 tabindex="-1" aria-live="polite" class="text-center text-3xl font-semibold uppercase tracking-[0.04em] outline-none sm:text-4xl">
+        Elige a tu barbero
+      </h2>
+      <p class="mt-3 text-center text-lg text-cream/75 sm:text-xl">
+        <span data-sede-chosen-text></span>
+        <button type="button" data-change-sede class="ml-2 font-semibold text-gold underline-offset-4 hover:underline">
+          Cambiar
+        </button>
       </p>
 
-      <div class="mt-8">
-        <BarberPicker />
+      <div class="mx-auto mt-8 max-w-none px-4 sm:px-6 lg:px-8 xl:max-w-[1360px]">
+        <div
+          data-barber-grid
+          role="radiogroup"
+          aria-label="Elegir barbero"
+          class:list={['flex flex-wrap justify-center', TEAM_GRID_GAP]}
+        >
+          {team.map((m) => <TeamCard member={m} selectable class={TEAM_CARD_BASIS} />)}
+        </div>
       </div>
 
       <div class="mt-10 text-center">
-        <p data-error-1 role="alert" class="mb-4 hidden text-base font-semibold text-[#ff8a80] sm:text-lg"></p>
-        <button
-          type="button"
-          data-next
-          class="inline-flex min-h-16 w-full items-center justify-center gap-3 rounded bg-gold px-12 font-sans text-lg font-semibold uppercase tracking-[0.06em] text-night transition-colors hover:bg-cream sm:w-auto"
-        >
-          Continuar
-          <span aria-hidden="true">→</span>
+        <button type="button" data-back-2 class={BTN_GHOST}>
+          Atrás
         </button>
       </div>
     </section>
 
-    <!-- PASO 2: fecha, hora y datos -->
-    <section data-step="2" hidden class="mx-auto w-full min-w-0 max-w-3xl">
+    <!-- PASO 3: fecha, hora y datos -->
+    <section data-step="3" hidden class="mx-auto w-full min-w-0 max-w-3xl">
+      <h2 tabindex="-1" aria-live="polite" class="sr-only">Fecha, hora y datos de contacto</h2>
       <div class="grid grid-cols-[minmax(0,1fr)] gap-6 rounded-lg border-2 border-brass-light bg-night/90 p-5 sm:grid-cols-2 sm:p-10">
-        <!-- Barbero elegido -->
-        <div class="flex items-center gap-4 rounded-lg border border-brass/50 bg-[#0e0e0e] p-3 sm:col-span-2">
+        <!-- Resumen: sede + barbero elegidos -->
+        <div class="flex gap-4 rounded-lg border border-brass/50 bg-[#0e0e0e] p-3 sm:col-span-2 sm:p-4">
           <span
             data-selected-photo
-            class="flex h-16 w-12 sm:h-20 sm:w-16 shrink-0 items-center justify-center overflow-hidden rounded bg-night text-brass/70"
+            class="relative flex h-[128px] w-[96px] shrink-0 items-center justify-center overflow-hidden rounded-lg border border-brass-light bg-night text-brass/70 sm:h-[160px] sm:w-[120px]"
           ></span>
-          <div class="min-w-0 flex-1">
-            <p class="text-sm font-semibold uppercase tracking-[0.12em] text-brass-light">Tu barbero</p>
-            <p data-selected-name class="text-lg font-semibold leading-tight sm:text-2xl"></p>
+          <div class="flex min-w-0 flex-1 flex-col justify-center gap-4 sm:gap-5">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-sm font-semibold uppercase tracking-[0.12em] text-brass-light">Tu barbero</p>
+                <p data-selected-name class="text-lg font-semibold leading-tight sm:text-2xl"></p>
+              </div>
+              <button
+                type="button"
+                data-change
+                class="shrink-0 font-semibold text-gold underline-offset-4 hover:underline sm:inline-flex sm:min-h-11 sm:items-center sm:rounded sm:border sm:border-brass-light sm:px-4 sm:text-base sm:no-underline sm:transition-colors sm:hover:bg-brass-light sm:hover:text-night"
+              >
+                Cambiar
+              </button>
+            </div>
+
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex min-w-0 gap-2">
+                <svg viewBox="0 0 24 24" class="mt-0.5 h-5 w-5 shrink-0 text-gold" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" stroke-linejoin="round"></path>
+                  <circle cx="12" cy="9.5" r="2.6"></circle>
+                </svg>
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold uppercase tracking-[0.12em] text-brass-light">Tu sede</p>
+                  <p data-selected-sede-name class="text-lg font-semibold leading-tight sm:text-2xl"></p>
+                  <p data-selected-sede-address class="mt-0.5 text-sm text-cream/55 sm:text-base"></p>
+                </div>
+              </div>
+              <button
+                type="button"
+                data-change-sede-3
+                class="shrink-0 font-semibold text-gold underline-offset-4 hover:underline sm:inline-flex sm:min-h-11 sm:items-center sm:rounded sm:border sm:border-brass-light sm:px-4 sm:text-base sm:no-underline sm:transition-colors sm:hover:bg-brass-light sm:hover:text-night"
+              >
+                Cambiar
+              </button>
+            </div>
           </div>
-          <button
-            type="button"
-            data-change
-            class="inline-flex min-h-11 items-center rounded border border-brass-light px-3 text-sm sm:px-4 sm:text-base font-semibold text-gold transition-colors hover:bg-brass-light hover:text-night"
-          >
-            Cambiar
-          </button>
         </div>
 
         <!-- Servicio: define cuánto tiempo se reserva -->
@@ -92,7 +147,7 @@ const steps = [
           <label for="bk-service" class="text-lg font-semibold text-cream sm:text-xl">
             ¿Qué te vas a hacer? (opcional)
           </label>
-          <select id="bk-service" name="service" class={control}></select>
+          <ServiceCombobox id="bk-service" name="service" class="mt-2" />
           <p data-duration class="mt-3 text-base text-cream/75 sm:text-lg"></p>
         </div>
 
@@ -165,7 +220,7 @@ const steps = [
               data-back
               class="inline-flex min-h-16 items-center justify-center rounded border-2 border-brass-light px-8 font-sans text-lg font-semibold uppercase tracking-[0.06em] text-gold transition-colors hover:bg-brass-light hover:text-night"
             >
-              ← Volver
+              Atrás
             </button>
             <button
               type="submit"
@@ -182,8 +237,8 @@ const steps = [
         </div>
       </div>
     </section>
-    <!-- PASO 3: confirmación -->
-    <section data-step="3" hidden class="mx-auto max-w-2xl text-center">
+    <!-- PASO 4: confirmación -->
+    <section data-step="4" hidden class="mx-auto max-w-2xl text-center">
       <div
         class="mx-auto flex h-28 w-28 items-center justify-center rounded-full bg-[#22c55e] text-white shadow-[0_0_0_10px_rgba(34,197,94,0.2)] motion-safe:animate-[pop_0.5s_ease-out]"
         aria-hidden="true"
@@ -193,7 +248,7 @@ const steps = [
         </svg>
       </div>
 
-      <h2 data-done-title class="mt-8 text-3xl font-semibold uppercase tracking-[0.04em] sm:text-4xl">
+      <h2 data-done-title tabindex="-1" aria-live="polite" class="mt-8 text-3xl font-semibold uppercase tracking-[0.04em] outline-none sm:text-4xl">
         ¡Reserva recibida!
       </h2>
       <p data-done-text class="mx-auto mt-3 max-w-xl text-lg text-cream/80 sm:text-xl">
@@ -215,6 +270,10 @@ const steps = [
         </div>
 
         <dl class="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+          <div class="sm:col-span-2">
+            <dt class="text-sm font-semibold uppercase tracking-[0.1em] text-brass-light">Sede</dt>
+            <dd data-done-sede class="mt-1 text-lg font-semibold sm:text-xl"></dd>
+          </div>
           <div>
             <dt class="text-sm font-semibold uppercase tracking-[0.1em] text-brass-light">Fecha</dt>
             <dd data-done-date class="mt-1 text-lg font-semibold first-letter:uppercase sm:text-xl"></dd>
@@ -280,6 +339,25 @@ const steps = [
   select option:disabled {
     color: #777;
   }
+
+  [data-step] {
+    transition:
+      opacity 220ms ease,
+      transform 220ms ease;
+  }
+  [data-step].step-enter-right {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  [data-step].step-enter-left {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-step] {
+      transition: none;
+    }
+  }
 </style>
 
 <script>
@@ -292,7 +370,6 @@ const steps = [
     isSlotFree,
     serviceMinutes,
     formatDuration,
-    serviceGroups,
     buildMessage,
     bookingUrl,
     BOOKING_API,
@@ -301,13 +378,15 @@ const steps = [
     sendViaCallMeBot,
     DAYS_AHEAD,
   } from '@/data/booking';
+  import { sedes } from '@/data/sedes';
+  import { formatHoraReserva } from '@/utils/time';
 
   const wizard = document.querySelector<HTMLElement>('[data-wizard]');
   const form = document.querySelector<HTMLFormElement>('[data-booking-form]');
   if (wizard && form) {
     const dateEl = form.elements.namedItem('date') as HTMLInputElement;
     const timeEl = form.elements.namedItem('time') as HTMLInputElement;
-    const serviceEl = form.elements.namedItem('service') as HTMLSelectElement;
+    const serviceEl = form.elements.namedItem('service') as HTMLInputElement;
     const durationEl = form.querySelector<HTMLElement>('[data-duration]')!;
     const datesEl = form.querySelector<HTMLElement>('[data-dates]')!;
     const slotsEl = form.querySelector<HTMLElement>('[data-slots]')!;
@@ -315,32 +394,124 @@ const steps = [
     const legendEl = form.querySelector<HTMLElement>('[data-slots-legend]')!;
     const chosenEl = form.querySelector<HTMLElement>('[data-chosen]')!;
     const errorEl = form.querySelector<HTMLElement>('[data-booking-error]')!;
-    const error1 = form.querySelector<HTMLElement>('[data-error-1]')!;
     const stepEls = [...form.querySelectorAll<HTMLElement>('[data-step]')];
     const stepBtns = [...wizard.querySelectorAll<HTMLButtonElement>('[data-step-btn]')];
     const progress = wizard.querySelector<HTMLElement>('[data-progress]')!;
+    const sedeChosenText = form.querySelector<HTMLElement>('[data-sede-chosen-text]')!;
+    const sedeGrid = form.querySelector<HTMLElement>('[data-sede-grid]')!;
+    const barberGrid = form.querySelector<HTMLElement>('[data-barber-grid]')!;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let reqId = 0;
+    let currentStep = 1;
+    /** Bloquea nuevos toques mientras se confirma una elección y se avanza de paso. */
+    let advancing = false;
 
     const getBarber = () => form.querySelector<HTMLInputElement>('input[name="barber"]:checked');
+    const getSedeInput = () => form.querySelector<HTMLInputElement>('input[name="sede"]:checked');
+
+    // --- Selección (sede / barbero): sincroniza borde, marca, brillo, offset
+    // y el tabindex itinerante (roving) que usa la navegación por flechas.
+    const wireSelectGroup = (name: string) => {
+      const inputs = Array.from(form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`));
+      const sync = () => {
+        const anySelected = inputs.some((i) => i.checked);
+        const visible: HTMLElement[] = [];
+        inputs.forEach((input) => {
+          const card = input.closest<HTMLElement>('[data-select-card]');
+          if (!card) return;
+          const selected = input.checked;
+          card.dataset.selected = String(selected);
+          card.setAttribute('aria-checked', String(selected));
+          card.querySelector('[data-select-border]')?.classList.toggle('border-brass-light', selected);
+          card.querySelector('[data-select-border]')?.classList.toggle('border-brass/40', !selected);
+          card.querySelector('[data-select-check]')?.classList.toggle('opacity-100', selected);
+          card.classList.toggle('brightness-[.8]', anySelected && !selected);
+          if (!card.hidden) visible.push(card);
+        });
+        // Tabindex itinerante: solo la tarjeta elegida (o la primera visible) es tabulable.
+        const rovingTarget = visible.find((c) => c.getAttribute('aria-checked') === 'true') ?? visible[0];
+        visible.forEach((c) => (c.tabIndex = c === rovingTarget ? 0 : -1));
+      };
+      form.addEventListener('change', (e) => {
+        if ((e.target as HTMLInputElement).name === name) sync();
+      });
+      sync();
+      return sync;
+    };
+    const syncSede = wireSelectGroup('sede');
+    const syncBarber = wireSelectGroup('barber');
+
+    // --- Tocar una tarjeta: selecciona y avanza (pasos 1 y 2) -----------------
+    // Clic/Enter/Espacio seleccionan y avanzan; las flechas solo mueven el foco.
+    const setupSelectableGroup = (
+      grid: HTMLElement,
+      name: string,
+      onConfirm: (input: HTMLInputElement) => void
+    ) => {
+      const visibleCards = () =>
+        Array.from(grid.querySelectorAll<HTMLElement>('[data-select-card]')).filter((c) => !c.hidden);
+
+      const triggerSelect = (card: HTMLElement) => {
+        if (advancing || card.hidden) return;
+        const input = card.querySelector<HTMLInputElement>(`input[name="${name}"]`);
+        if (!input) return;
+        input.checked = true;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        advancing = true;
+        window.setTimeout(
+          () => {
+            onConfirm(input);
+            advancing = false;
+          },
+          reduced ? 150 : 280
+        );
+      };
+
+      // Clic (no pointerdown/touchstart): evita selecciones accidentales al hacer scroll.
+      grid.addEventListener('click', (e) => {
+        const card = (e.target as HTMLElement).closest<HTMLElement>('[data-select-card]');
+        if (card) triggerSelect(card);
+      });
+
+      grid.addEventListener('keydown', (e) => {
+        const card = (e.target as HTMLElement).closest<HTMLElement>('[data-select-card]');
+        if (!card) return;
+        const cards = visibleCards();
+        const idx = cards.indexOf(card);
+        if (idx === -1) return;
+        const moveFocus = (target: HTMLElement) => {
+          cards.forEach((c) => (c.tabIndex = -1));
+          target.tabIndex = 0;
+          target.focus();
+        };
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          moveFocus(cards[(idx + 1) % cards.length]);
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          moveFocus(cards[(idx - 1 + cards.length) % cards.length]);
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          moveFocus(cards[0]);
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          moveFocus(cards[cards.length - 1]);
+        } else if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          triggerSelect(card);
+        }
+      });
+    };
 
     // --- Servicios y fechas --------------------------------------------------
-    serviceEl.innerHTML = '<option value="">Lo decido en la barbería</option>';
-    serviceGroups().forEach(({ group, items }) => {
-      const og = document.createElement('optgroup');
-      og.label = group;
-      items.forEach((name) => {
-        const o = document.createElement('option');
-        o.value = name;
-        o.textContent = name;
-        og.appendChild(o);
-      });
-      serviceEl.appendChild(og);
-    });
-
-
-    // Si se llegó desde una promoción (?promo=Nombre), ya viene seleccionada.
-    const promo = new URLSearchParams(location.search).get('promo');
-    if (promo && [...serviceEl.options].some((o) => o.value === promo)) serviceEl.value = promo;
+    // Si se llegó desde una promoción (?promo=Nombre), ya viene seleccionada
+    // (el combobox solo la acepta si existe entre sus opciones).
+    const search = new URLSearchParams(location.search);
+    const promo = search.get('promo');
+    if (promo) {
+      const combobox = document.querySelector<HTMLElement & { setValue?: (name: string) => void }>('[data-combobox]');
+      combobox?.setValue?.(promo);
+    }
 
     /** Minutos que dura lo elegido (un corte por defecto). */
     const minutes = () => serviceMinutes(serviceEl.value || undefined);
@@ -349,9 +520,20 @@ const steps = [
     };
     renderDuration();
 
-    // --- Pasos ---------------------------------------------------------------
-    const goTo = (n: 1 | 2 | 3) => {
-      stepEls.forEach((el) => (el.hidden = Number(el.dataset.step) !== n));
+    // --- Pasos -----------------------------------------------------------------
+    const goTo = (n: 1 | 2 | 3 | 4) => {
+      const forward = n >= currentStep;
+      currentStep = n;
+      stepEls.forEach((el) => {
+        const match = Number(el.dataset.step) === n;
+        el.hidden = !match;
+        if (match && !reduced) {
+          el.classList.add(forward ? 'step-enter-right' : 'step-enter-left');
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => el.classList.remove('step-enter-right', 'step-enter-left'));
+          });
+        }
+      });
       stepBtns.forEach((b, i) => {
         const step = i + 1;
         const state = step === n ? 'active' : step < n ? 'done' : 'idle';
@@ -362,49 +544,98 @@ const steps = [
         num.textContent = state === 'done' ? '✓' : String(step);
       });
       progress.style.width = n >= 2 ? '100%' : '0%';
-      wizard.querySelector<HTMLElement>('[data-stepper]')!.hidden = n === 3;
+      wizard.querySelector<HTMLElement>('[data-stepper]')!.hidden = n === 4;
       wizard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const title = form.querySelector<HTMLElement>(`[data-step="${n}"] h2`);
+      title?.focus();
     };
+
+    // --- Paso 1: sede ----------------------------------------------------------
+    let confirmedSede: string | null = null;
+
+    const sedeLabelFor = (id: string) => sedes.find((s) => s.id === id)?.nombre ?? id;
+
+    const applyBarberFilter = (sedeId: string) => {
+      const cards = Array.from(barberGrid.querySelectorAll<HTMLElement>('[data-team-card]'));
+      cards.forEach((card) => {
+        const memberSedes = (card.dataset.sedes ?? '').split(',').filter(Boolean);
+        card.hidden = !memberSedes.includes(sedeId);
+      });
+    };
+
+    setupSelectableGroup(sedeGrid, 'sede', (sedeInput) => {
+      if (confirmedSede && confirmedSede !== sedeInput.value) {
+        // Cambió de sede: el barbero elegido ya no aplica.
+        form.querySelectorAll<HTMLInputElement>('input[name="barber"]').forEach((i) => (i.checked = false));
+        syncBarber();
+      }
+      confirmedSede = sedeInput.value;
+      applyBarberFilter(sedeInput.value);
+      syncBarber(); // recalcula el tabindex itinerante entre las tarjetas ahora visibles
+      sedeChosenText.textContent = sedeInput.dataset.name ?? sedeLabelFor(sedeInput.value);
+      goTo(2);
+    });
+
+    form.querySelector('[data-change-sede]')?.addEventListener('click', () => goTo(1));
+
+    // --- Paso 2: barbero ---------------------------------------------------
+    form.querySelector('[data-back-2]')?.addEventListener('click', () => goTo(1));
+    setupSelectableGroup(barberGrid, 'barber', () => {
+      fillSelected();
+      fillSedeSummary();
+      goTo(3);
+      loadTimes();
+    });
+
+    const PHOTO_FX = 'object-[center_25%] saturate-[.92] contrast-[1.04]';
 
     const fillSelected = () => {
       const input = getBarber();
       if (!input) return;
-      const label = input.closest('label');
-      const img = label?.querySelector('img');
+      const card = input.closest('label');
+      const img = card?.querySelector('img');
       const slot = form.querySelector<HTMLElement>('[data-selected-photo]')!;
       slot.innerHTML = '';
       if (img) {
         const clone = document.createElement('img');
         clone.src = img.currentSrc || img.src;
         clone.alt = '';
-        clone.className = 'h-full w-full object-cover';
+        clone.className = `h-full w-full object-cover ${PHOTO_FX}`;
         slot.appendChild(clone);
       } else {
         slot.innerHTML =
-          '<svg viewBox="0 0 24 24" class="h-12 w-12" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
+          '<svg viewBox="0 0 24 24" class="h-16 w-16" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>';
       }
-      form.querySelector<HTMLElement>('[data-selected-name]')!.textContent =
-        `${input.dataset.name} · ${input.dataset.role}`;
+      form.querySelector<HTMLElement>('[data-selected-name]')!.textContent = input.dataset.role
+        ? `${input.dataset.name} · ${input.dataset.role}`
+        : `${input.dataset.name}`;
     };
 
-    form.querySelector('[data-next]')?.addEventListener('click', () => {
-      if (!getBarber()) {
-        error1.textContent = 'Toca la foto del barbero que quieres para continuar.';
-        error1.classList.remove('hidden');
-        return;
-      }
-      error1.classList.add('hidden');
-      fillSelected();
-      goTo(2);
-      loadTimes();
+    const fillSedeSummary = () => {
+      const sedeInput = getSedeInput();
+      if (!sedeInput) return;
+      const sede = sedes.find((s) => s.id === sedeInput.value);
+      form.querySelector<HTMLElement>('[data-selected-sede-name]')!.textContent =
+        sedeInput.dataset.name ?? sedeLabelFor(sedeInput.value);
+      form.querySelector<HTMLElement>('[data-selected-sede-address]')!.textContent =
+        sede?.direccion.join(', ') ?? '';
+    };
+
+    form.querySelector('[data-back]')?.addEventListener('click', () => goTo(2));
+    form.querySelector('[data-change]')?.addEventListener('click', () => goTo(2));
+    form.querySelector('[data-change-sede-3]')?.addEventListener('click', () => {
+      // Cambiar de sede desde el resumen borra el barbero elegido (hay que re-elegirlo).
+      form.querySelectorAll<HTMLInputElement>('input[name="barber"]').forEach((i) => (i.checked = false));
+      syncBarber();
+      goTo(1);
     });
-    form.querySelector('[data-back]')?.addEventListener('click', () => goTo(1));
-    form.querySelector('[data-change]')?.addEventListener('click', () => goTo(1));
-    stepBtns[0].addEventListener('click', () => goTo(1));
-    stepBtns[1].addEventListener('click', () => form.querySelector<HTMLButtonElement>('[data-next]')?.click());
+    stepBtns.forEach((b, i) => {
+      b.addEventListener('click', () => {
+        if (b.dataset.state !== 'idle') goTo((i + 1) as 1 | 2 | 3);
+      });
+    });
     form.addEventListener('change', (e) => {
       if ((e.target as HTMLInputElement).name === 'barber') {
-        error1.classList.add('hidden');
         timeEl.value = ''; // la hora elegida puede no estar libre con otro barbero
       }
     });
@@ -550,10 +781,11 @@ const steps = [
     };
     let lastWhatsApp = '';
 
-    const showDone = (d: { barberName: string; role: string; date: string; time: string; service?: string; name: string; phone: string }, viaWhatsApp: boolean) => {
+    const showDone = (d: { sedeName: string; barberName: string; role: string; date: string; time: string; service?: string; name: string; phone: string }, viaWhatsApp: boolean) => {
+      setText('[data-done-sede]', d.sedeName);
       setText('[data-done-barber]', `${d.barberName}${d.role ? ' · ' + d.role : ''}`);
       setText('[data-done-date]', formatDateEs(d.date));
-      setText('[data-done-time]', `${d.time} h`);
+      setText('[data-done-time]', formatHoraReserva(d.time));
       setText('[data-done-service]', d.service || 'Lo decido en la barbería');
       setText('[data-done-name]', d.name);
       setText('[data-done-phone]', d.phone);
@@ -564,7 +796,7 @@ const steps = [
 
       const fallback = form.querySelector<HTMLElement>('[data-done-fallback]')!;
       fallback.hidden = !viaWhatsApp;
-      goTo(3);
+      goTo(4);
     };
 
     form.querySelector('[data-done-reopen]')?.addEventListener('click', () => {
@@ -575,6 +807,9 @@ const steps = [
       dateEl.value = '';
       timeEl.value = '';
       chosenEl.textContent = '';
+      confirmedSede = null;
+      syncSede();
+      syncBarber();
       renderDuration();
       renderDates();
       loadTimes();
@@ -589,10 +824,12 @@ const steps = [
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const sedeInput = getSedeInput();
       const barberInput = getBarber();
       const name = (form.elements.namedItem('name') as HTMLInputElement).value.trim();
       const phone = (form.elements.namedItem('phone') as HTMLInputElement).value.trim();
-      if (!barberInput) return goTo(1);
+      if (!sedeInput) return goTo(1);
+      if (!barberInput) return goTo(2);
       if (!dateEl.value) return showError('Elige la fecha de tu cita.');
       if (!timeEl.value) return showError('Elige una hora disponible.');
       if (!name) return showError('Escribe tus nombres.');
@@ -600,8 +837,12 @@ const steps = [
       errorEl.classList.add('hidden');
 
       const barber = barbers.find((b) => b.id === barberInput.value);
+      const sedeName = sedeInput.dataset.name ?? sedeLabelFor(sedeInput.value);
+      const barberName = barberInput.dataset.name || barber?.name || barberInput.value;
+      const barberRole = barberInput.dataset.role || barber?.role || '';
       const data = {
-        barber: barber?.name ?? barberInput.value,
+        sede: sedeName,
+        barber: barberName,
         date: dateEl.value,
         time: timeEl.value,
         minutes: minutes(),
@@ -610,8 +851,9 @@ const steps = [
         phone,
       };
       const summary = {
-        barberName: data.barber,
-        role: barber?.role ?? '',
+        sedeName,
+        barberName,
+        role: barberRole,
         date: data.date,
         time: data.time,
         service: data.service,
@@ -640,5 +882,50 @@ const steps = [
       window.open(lastWhatsApp, '_blank', 'noopener');
       showDone(summary, true);
     });
+
+    // --- Entrada directa (?sede=, ?barbero=) ----------------------------------
+    const sedeParam = search.get('sede');
+    const barberoParam = search.get('barbero');
+    const sedeFromSlug = sedeParam ? sedes.find((s) => s.slug === sedeParam) : undefined;
+
+    if (barberoParam) {
+      const barberInput = form.querySelector<HTMLInputElement>(`input[name="barber"][value="${CSS.escape(barberoParam)}"]`);
+      const card = barberInput?.closest<HTMLElement>('[data-team-card]');
+      const barberSedes = (card?.dataset.sedes ?? '').split(',').filter(Boolean);
+      if (barberInput && barberSedes.length === 1) {
+        const sedeForBarber = sedes.find((s) => s.id === barberSedes[0]);
+        const sedeInput = sedeForBarber
+          ? form.querySelector<HTMLInputElement>(`input[name="sede"][value="${sedeForBarber.id}"]`)
+          : undefined;
+        if (sedeInput) {
+          sedeInput.checked = true;
+          syncSede();
+          confirmedSede = sedeInput.value;
+          applyBarberFilter(sedeInput.value);
+          sedeChosenText.textContent = sedeInput.dataset.name ?? sedeLabelFor(sedeInput.value);
+        }
+        barberInput.checked = true;
+        syncBarber();
+        fillSelected();
+        fillSedeSummary();
+        goTo(3);
+        loadTimes();
+      } else if (barberInput) {
+        // Trabaja en ambas sedes: se queda en el paso 1, con el barbero ya marcado.
+        barberInput.checked = true;
+        syncBarber();
+      }
+    } else if (sedeFromSlug) {
+      const sedeInput = form.querySelector<HTMLInputElement>(`input[name="sede"][value="${sedeFromSlug.id}"]`);
+      if (sedeInput) {
+        sedeInput.checked = true;
+        syncSede();
+        confirmedSede = sedeInput.value;
+        applyBarberFilter(sedeInput.value);
+        syncBarber();
+        sedeChosenText.textContent = sedeInput.dataset.name ?? sedeLabelFor(sedeInput.value);
+        goTo(2);
+      }
+    }
   }
 </script>

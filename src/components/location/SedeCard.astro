@@ -1,0 +1,282 @@
+---
+import { Image } from 'astro:assets';
+import type { Sede } from '@/data/sedes';
+import { getTeam } from '@/data/team';
+
+interface Props {
+  sede: Sede;
+  active?: boolean;
+  /**
+   * Variante usada en el paso 1 de la reserva: la tarjeta entera es un radio
+   * (input oculto + label), con la foto a toda tarjeta (igual que las
+   * tarjetas de barbero) y los datos sobre el degradado. Sin miniaturas,
+   * lightbox ni botones de acción.
+   */
+  selectable?: boolean;
+  /** Ancho de la tarjeta (lo define el contenedor que la usa). */
+  class?: string;
+}
+const { sede, active = false, selectable = false, class: className = '' } = Astro.props;
+
+const team = getTeam().filter((m) => m.sedes.includes(sede.id));
+const EYEBROW = 'text-sm font-semibold uppercase tracking-[0.12em] text-brass-light sm:text-base';
+const NOTE = 'text-sm text-cream/55 sm:text-base';
+const PHOTO_FX = 'object-[center_25%] saturate-[.92] contrast-[1.04]';
+const BTN_FILL =
+  'inline-flex min-h-16 w-full items-center justify-center rounded bg-gold px-8 font-sans text-lg font-semibold uppercase tracking-[0.06em] text-night transition-colors hover:bg-cream sm:w-auto';
+const BTN_OUTLINE =
+  'inline-flex min-h-16 w-full items-center justify-center rounded border-2 border-brass-light px-8 font-sans text-lg font-semibold uppercase tracking-[0.06em] text-gold transition-colors hover:bg-brass-light hover:text-night sm:w-auto';
+---
+
+{
+  selectable ? (
+    // Variante seleccionable (paso 1 de la reserva): foto a toda tarjeta, igual que las de barbero.
+    <label
+      class:list={['group relative block cursor-pointer', className]}
+      data-sede-card
+      data-sede-id={sede.id}
+      data-select-card="true"
+      role="radio"
+      aria-checked="false"
+      aria-label={`Elegir ${sede.nombre}`}
+      tabindex="0"
+    >
+      <input type="radio" name="sede" value={sede.id} data-name={sede.nombre} required tabindex="-1" class="peer sr-only" />
+
+      <span
+        data-offset-frame
+        class="absolute -bottom-2 -right-2 hidden h-full w-full rounded-lg border-2 border-brass transition-all duration-300 motion-safe:group-hover:-bottom-3 motion-safe:group-hover:-right-3 sm:block lg:-bottom-3 lg:-right-3 lg:motion-safe:group-hover:-bottom-4 lg:motion-safe:group-hover:-right-4"
+        aria-hidden="true"
+      />
+
+      <div
+        data-select-border
+        class="relative flex aspect-[4/3] w-full flex-col overflow-hidden rounded-lg border-[3px] border-brass/40 bg-[#0e0e0e] transition-all duration-300 motion-safe:active:scale-[0.98] motion-safe:active:duration-100 sm:aspect-[4/5] lg:aspect-[4/5]"
+      >
+        {sede.cover ? (
+          <Image
+            src={sede.cover.img}
+            alt={sede.cover.alt}
+            widths={[420, 640, 960]}
+            sizes="(min-width: 1024px) 480px, (min-width: 640px) 45vw, 100vw"
+            loading="lazy"
+            draggable="false"
+            class={`h-full w-full ${PHOTO_FX} object-cover transition-transform duration-[400ms] motion-safe:group-hover:scale-[1.04]`}
+          />
+        ) : (
+          <div class="flex h-full w-full flex-col items-center justify-center gap-3 text-brass/70">
+            <svg viewBox="0 0 24 24" class="h-16 w-16" fill="none" stroke="currentColor" stroke-width="0.9" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
+            </svg>
+            <span class="text-sm font-medium uppercase tracking-[0.12em]">Fotos próximamente</span>
+          </div>
+        )}
+
+        <div class="sede-card-gradient pointer-events-none absolute inset-x-0 bottom-0 h-[55%]" aria-hidden="true" />
+
+        <span
+          data-select-check
+          class="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full border-2 border-night bg-gold text-night opacity-0 transition-opacity duration-200"
+          aria-hidden="true"
+        >
+          <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+          </svg>
+        </span>
+
+        <div class="pointer-events-none absolute inset-x-0 bottom-0 p-[18px] lg:p-[28px]">
+          {sede.eyebrow && <p class={EYEBROW}>{sede.eyebrow}</p>}
+          <h3 class="text-2xl font-semibold leading-tight text-cream sm:text-3xl">{sede.nombre}</h3>
+
+          <div class="mt-3 flex gap-2.5">
+            <svg viewBox="0 0 24 24" class="mt-0.5 h-5 w-5 shrink-0 text-gold" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" stroke-linejoin="round" />
+              <circle cx="12" cy="9.5" r="2.6" />
+            </svg>
+            <address class="not-italic leading-snug text-cream/90">
+              {sede.direccion.map((line) => (
+                <span class="block text-sm sm:text-base">{line}</span>
+              ))}
+            </address>
+          </div>
+
+          {team.length > 0 && (
+            <div class="mt-2">
+              <p class={EYEBROW}>Nuestro equipo</p>
+              <div class="mt-2 flex items-center">
+                {team.slice(0, 5).map((m, i) => (
+                  <Image
+                    src={m.photo}
+                    alt={m.name}
+                    widths={[72, 108]}
+                    sizes="36px"
+                    loading="lazy"
+                    class:list={['h-9 w-9 rounded-full border-2 border-night object-cover', i > 0 && '-ml-2']}
+                  />
+                ))}
+                {team.length > 5 && (
+                  <span class="-ml-2 flex h-9 w-9 items-center justify-center rounded-full border-2 border-night bg-night text-xs font-semibold text-gold">
+                    +{team.length - 5}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </label>
+  ) : (
+    // Variante de la sección Ubicación: sin cambios.
+    <div class="group relative" data-sede-card data-sede-id={sede.id}>
+      {/* Marco desplazado (igual que las tarjetas del equipo) */}
+      <span
+        class="absolute -bottom-2 -right-2 hidden h-full w-full rounded-lg border-2 border-brass transition-all duration-300 motion-safe:group-hover:-bottom-3 motion-safe:group-hover:-right-3 sm:block lg:-bottom-3 lg:-right-3 lg:motion-safe:group-hover:-bottom-4 lg:motion-safe:group-hover:-right-4"
+        aria-hidden="true"
+      />
+
+      <div
+        data-sede-border
+        class:list={[
+          'relative flex h-full flex-col overflow-hidden rounded-lg bg-[#0e0e0e] transition-colors duration-300 group-hover:border-brass-light sm:flex-row lg:flex-col',
+          active ? 'border-[3px] border-brass-light' : 'border-[3px] border-brass/40',
+        ]}
+      >
+        {/* Portada */}
+        <div class="relative overflow-hidden aspect-[16/10] w-full sm:aspect-[4/3] sm:w-2/5 sm:shrink-0 lg:aspect-[16/10] lg:w-full">
+          {sede.cover ? (
+            <button
+              type="button"
+              data-lightbox-trigger={sede.id}
+              data-index="0"
+              aria-label={`Ver fotos de ${sede.nombre}`}
+              class="absolute inset-0 block h-full w-full overflow-hidden outline-offset-4"
+            >
+              <Image
+                src={sede.cover.img}
+                alt={sede.cover.alt}
+                widths={[420, 640, 960]}
+                sizes="(min-width: 1024px) 560px, (min-width: 640px) 40vw, 100vw"
+                loading="lazy"
+                draggable="false"
+                class={`h-full w-full ${PHOTO_FX} object-cover transition-transform duration-[400ms] motion-safe:group-hover:scale-[1.04]`}
+              />
+            </button>
+          ) : (
+            <div class="flex h-full w-full flex-col items-center justify-center gap-3 text-brass/70">
+              <svg viewBox="0 0 24 24" class="h-16 w-16" fill="none" stroke="currentColor" stroke-width="0.9" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
+              </svg>
+              <span class="text-sm font-medium uppercase tracking-[0.12em]">Fotos próximamente</span>
+            </div>
+          )}
+
+          <div class="sede-card-gradient pointer-events-none absolute inset-x-0 bottom-0 h-[45%]" aria-hidden="true" />
+          <div class="pointer-events-none absolute inset-x-0 bottom-0 p-[20px] lg:p-[24px]">
+            {sede.eyebrow && <p class={EYEBROW}>{sede.eyebrow}</p>}
+            <h3 class="text-2xl font-semibold leading-tight text-cream sm:text-3xl">{sede.nombre}</h3>
+          </div>
+        </div>
+
+        {/* Datos */}
+        <div class="flex flex-1 flex-col p-[20px] lg:p-[24px]">
+          {sede.photos.length > 1 && (
+            <div class="grid grid-cols-3 gap-2">
+              {sede.photos.slice(1, 4).map((p, i) => {
+                const extra = sede.photos.length - 4;
+                const showExtra = i === 2 && extra > 0;
+                return (
+                  <button
+                    type="button"
+                    data-lightbox-trigger={sede.id}
+                    data-index={i + 1}
+                    aria-label={showExtra ? `Ver ${extra} fotos más de ${sede.nombre}` : `Ver foto de ${sede.nombre}`}
+                    class="group/thumb relative aspect-square overflow-hidden rounded border border-brass/25 outline-offset-4 transition-transform duration-200 motion-safe:hover:-translate-y-0.5"
+                  >
+                    <Image
+                      src={p.img}
+                      alt={p.alt}
+                      widths={[160, 240]}
+                      sizes="120px"
+                      loading="lazy"
+                      draggable="false"
+                      class={`h-full w-full ${PHOTO_FX} object-cover`}
+                    />
+                    {showExtra && (
+                      <span class="absolute inset-0 flex items-center justify-center bg-night/70 text-lg font-semibold text-cream">
+                        +{extra}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Dirección */}
+          <div class="mt-4 flex gap-3">
+            <svg viewBox="0 0 24 24" class="mt-1 h-7 w-7 shrink-0 text-gold" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" stroke-linejoin="round" />
+              <circle cx="12" cy="9.5" r="2.6" />
+            </svg>
+            <address class="not-italic">
+              {sede.direccion.map((line, i) =>
+                i === 0 ? <p class="text-2xl font-semibold sm:text-3xl">{line}</p> : <p class="text-lg text-cream/80 sm:text-xl">{line}</p>
+              )}
+            </address>
+          </div>
+          {sede.referencia && <p class={`mt-2 ${NOTE}`}>{sede.referencia}</p>}
+          <p class={`mt-1 ${NOTE}`}>{sede.horario}</p>
+
+          {team.length > 0 && (
+            <div class="mt-5">
+              <p class={EYEBROW}>Nuestro equipo</p>
+              <div class="mt-2 flex items-center">
+                {team.slice(0, 5).map((m, i) => (
+                  <Image
+                    src={m.photo}
+                    alt={m.name}
+                    widths={[72, 108]}
+                    sizes="36px"
+                    loading="lazy"
+                    class:list={['h-9 w-9 rounded-full border-2 border-night object-cover', i > 0 && '-ml-2']}
+                  />
+                ))}
+                {team.length > 5 && (
+                  <span class="-ml-2 flex h-9 w-9 items-center justify-center rounded-full border-2 border-night bg-night text-xs font-semibold text-gold">
+                    +{team.length - 5}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Botones */}
+          <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+            <a href={sede.mapsDirUrl} target="_blank" rel="noopener noreferrer" class={BTN_FILL}>
+              Cómo llegar
+            </a>
+            <a href={`/reservar?sede=${sede.slug}`} class={BTN_OUTLINE}>
+              Reservar mi cita
+            </a>
+          </div>
+
+          <button
+            type="button"
+            data-ver-mapa={sede.id}
+            class="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-brass-light px-5 py-2 text-xs font-semibold text-gold transition-colors hover:bg-brass-light/10 sm:hidden"
+          >
+            Ver en el mapa
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+<style>
+  .sede-card-gradient {
+    background: linear-gradient(0deg, rgba(8, 8, 8, 0.85) 0%, rgba(8, 8, 8, 0) 100%);
+  }
+</style>

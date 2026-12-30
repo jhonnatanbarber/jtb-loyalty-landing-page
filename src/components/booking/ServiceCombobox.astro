@@ -1,0 +1,338 @@
+---
+import { serviceOptions } from '@/data/booking';
+
+/**
+ * Combobox editable (patrón ARIA 1.2): se puede escribir para filtrar o
+ * abrir la lista completa al enfocar/tocar sin escribir. Las opciones salen
+ * de serviceOptions() (src/data/booking.ts), que a su vez reutiliza
+ * src/data/services.ts y src/data/promotions.ts: no se duplican datos.
+ *
+ * El <input type="hidden"> con name={name} es el valor real del formulario;
+ * BookingForm.astro sigue leyéndolo igual que antes con
+ * `form.elements.namedItem('service')`, y recibe un evento "change" nativo
+ * cada vez que se elige una opción, para no tocar la lógica de duración ni
+ * de horarios.
+ */
+interface Props {
+  id?: string;
+  name?: string;
+  class?: string;
+}
+const { id = 'bk-service', name = 'service', class: className = '' } = Astro.props;
+
+const groups = serviceOptions();
+const listboxId = `${id}-listbox`;
+
+const control =
+  'mt-2 block w-full min-h-12 rounded border border-brass/60 bg-[#0e0e0e] px-4 py-3 pr-20 font-sans text-base text-cream placeholder:text-cream/40 transition-colors focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/40 disabled:cursor-not-allowed disabled:opacity-50 sm:text-lg';
+
+const optionsJson = JSON.stringify(groups);
+---
+
+<div class:list={['relative', className]} data-combobox>
+  <input type="hidden" name={name} value="" data-combobox-value />
+
+  <div class="relative">
+    <input
+      type="text"
+      id={id}
+      role="combobox"
+      aria-expanded="false"
+      aria-controls={listboxId}
+      aria-autocomplete="list"
+      aria-activedescendant=""
+      autocomplete="off"
+      placeholder="Lo decido en la barbería"
+      class={control}
+      data-combobox-input
+    />
+    <div class="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1">
+      <button
+        type="button"
+        data-combobox-clear
+        aria-label="Limpiar servicio"
+        tabindex="-1"
+        class="hidden h-8 w-8 items-center justify-center rounded-full text-cream/60 transition-colors hover:text-gold"
+      >
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M5 5 L19 19 M19 5 L5 19" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        data-combobox-toggle
+        aria-label="Abrir lista de servicios"
+        tabindex="-1"
+        class="flex h-8 w-8 items-center justify-center rounded-full text-brass-light transition-transform duration-200 hover:text-gold"
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 9 L12 15 L18 9" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <ul
+    id={listboxId}
+    role="listbox"
+    aria-label="Servicios"
+    data-combobox-listbox
+    class="combobox-listbox absolute inset-x-0 top-full z-20 mt-2 hidden max-h-72 overflow-y-auto rounded border border-brass-light bg-[#0e0e0e] shadow-[0_12px_32px_rgba(0,0,0,0.5)]"
+  >
+  </ul>
+
+  <script type="application/json" data-combobox-options set:html={optionsJson} />
+</div>
+
+<style>
+  .combobox-listbox {
+    opacity: 0;
+    transform: translateY(-4px);
+    transition:
+      opacity 180ms ease,
+      transform 180ms ease;
+  }
+  .combobox-listbox.is-open {
+    display: block;
+    opacity: 1;
+    transform: translateY(0);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .combobox-listbox {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  interface SvcOption {
+    name: string;
+    price?: string;
+    minutes: number;
+  }
+  interface SvcGroup {
+    group: string;
+    items: SvcOption[];
+  }
+
+  const DEFAULT_LABEL = 'Lo decido en la barbería';
+
+  const DIACRITICS = new RegExp('[' + String.fromCharCode(0x0300) + '-' + String.fromCharCode(0x036f) + ']', 'g');
+  const normalize = (s: string) =>
+    s
+      .normalize('NFD')
+      .replace(DIACRITICS, '')
+      .toLowerCase()
+      .trim();
+
+  document.querySelectorAll<HTMLElement>('[data-combobox]').forEach((root) => {
+    const hidden = root.querySelector<HTMLInputElement>('[data-combobox-value]')!;
+    const input = root.querySelector<HTMLInputElement>('[data-combobox-input]')!;
+    const listbox = root.querySelector<HTMLUListElement>('[data-combobox-listbox]')!;
+    const clearBtn = root.querySelector<HTMLButtonElement>('[data-combobox-clear]')!;
+    const toggleBtn = root.querySelector<HTMLButtonElement>('[data-combobox-toggle]')!;
+    const groups: SvcGroup[] = JSON.parse(root.querySelector('[data-combobox-options]')?.textContent ?? '[]');
+    const allOptions: SvcOption[] = groups.flatMap((g) => g.items);
+
+    let open = false;
+    let lastValidName = '';
+    let activeIndex = -1;
+    let visibleRows: { name: string; el: HTMLElement }[] = [];
+
+    const findOption = (name: string) => allOptions.find((o) => normalize(o.name) === normalize(name));
+
+    const highlight = (name: string, query: string): string => {
+      if (!query) return name;
+      const idx = normalize(name).indexOf(normalize(query));
+      if (idx === -1) return name;
+      const before = name.slice(0, idx);
+      const match = name.slice(idx, idx + query.length);
+      const after = name.slice(idx + query.length);
+      return `${before}<mark class="bg-transparent text-brass-light">${match}</mark>${after}`;
+    };
+
+    const renderRow = (opt: SvcOption, query: string, index: number): HTMLLIElement => {
+      const li = document.createElement('li');
+      li.id = `${input.id}-opt-${index}`;
+      li.setAttribute('role', 'option');
+      li.setAttribute('aria-selected', String(normalize(opt.name) === normalize(hidden.value)));
+      li.dataset.name = opt.name;
+      li.className =
+        'flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 py-2 text-cream transition-colors data-[active=true]:bg-brass/20';
+      const meta = [opt.price, opt.minutes ? `${opt.minutes} min` : '']
+        .filter(Boolean)
+        .join(' · ');
+      li.innerHTML = `
+        <span class="font-sans text-base sm:text-lg">${highlight(opt.name, query)}</span>
+        ${meta ? `<span class="shrink-0 text-sm text-cream/55 sm:text-base">${meta}</span>` : ''}
+      `;
+      li.addEventListener('click', () => selectOption(opt.name));
+      return li;
+    };
+
+    const renderDefaultRow = (): HTMLLIElement => {
+      const li = document.createElement('li');
+      li.id = `${input.id}-opt-default`;
+      li.setAttribute('role', 'option');
+      li.setAttribute('aria-selected', String(hidden.value === ''));
+      li.dataset.name = '';
+      li.className =
+        'flex min-h-12 cursor-pointer items-center px-4 py-2 font-sans text-base text-cream/80 transition-colors data-[active=true]:bg-brass/20 sm:text-lg';
+      li.textContent = DEFAULT_LABEL;
+      li.addEventListener('click', () => selectOption(''));
+      return li;
+    };
+
+    const renderList = (query: string) => {
+      listbox.innerHTML = '';
+      visibleRows = [];
+      listbox.appendChild(renderDefaultRow());
+      visibleRows.push({ name: '', el: listbox.lastElementChild as HTMLElement });
+
+      let shown = 0;
+      groups.forEach((g) => {
+        const matches = g.items.filter((o) => !query || normalize(o.name).includes(normalize(query)));
+        if (!matches.length) return;
+        const heading = document.createElement('li');
+        heading.setAttribute('role', 'presentation');
+        heading.className = 'px-4 pb-1 pt-3 text-sm font-semibold uppercase tracking-[0.12em] text-brass-light';
+        heading.textContent = g.group;
+        listbox.appendChild(heading);
+        matches.forEach((opt, i) => {
+          const row = renderRow(opt, query, shown + i);
+          listbox.appendChild(row);
+          visibleRows.push({ name: opt.name, el: row });
+        });
+        shown += matches.length;
+      });
+
+      if (query && shown === 0) {
+        const empty = document.createElement('li');
+        empty.setAttribute('role', 'presentation');
+        empty.className = 'px-4 py-3 text-base text-cream/60 sm:text-lg';
+        empty.textContent = 'No encontramos ese servicio';
+        listbox.appendChild(empty);
+      }
+
+      activeIndex = -1;
+      updateActiveDescendant();
+    };
+
+    const updateActiveDescendant = () => {
+      visibleRows.forEach((r, i) => {
+        r.el.toggleAttribute('data-active', i === activeIndex);
+        r.el.removeAttribute('aria-selected');
+      });
+      input.setAttribute('aria-activedescendant', activeIndex >= 0 ? visibleRows[activeIndex].el.id : '');
+      if (activeIndex >= 0) visibleRows[activeIndex].el.scrollIntoView({ block: 'nearest' });
+    };
+
+    const openList = () => {
+      if (open) return;
+      open = true;
+      renderList(input.value);
+      listbox.classList.add('is-open');
+      input.setAttribute('aria-expanded', 'true');
+      toggleBtn.style.transform = 'rotate(180deg)';
+    };
+
+    const closeList = () => {
+      if (!open) return;
+      open = false;
+      listbox.classList.remove('is-open');
+      input.setAttribute('aria-expanded', 'false');
+      input.setAttribute('aria-activedescendant', '');
+      toggleBtn.style.transform = '';
+    };
+
+    const selectOption = (name: string) => {
+      const opt = name ? findOption(name) : null;
+      hidden.value = opt ? opt.name : '';
+      input.value = opt ? opt.name : '';
+      lastValidName = input.value;
+      clearBtn.classList.toggle('hidden', !input.value);
+      clearBtn.classList.toggle('flex', !!input.value);
+      closeList();
+      hidden.dispatchEvent(new Event('change', { bubbles: true }));
+      input.focus();
+    };
+
+    input.addEventListener('focus', () => openList());
+    input.addEventListener('click', () => openList());
+
+    input.addEventListener('input', () => {
+      clearBtn.classList.toggle('hidden', !input.value);
+      clearBtn.classList.toggle('flex', !!input.value);
+      openList();
+      renderList(input.value);
+    });
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (!open) {
+          openList();
+          return;
+        }
+        activeIndex = Math.min(activeIndex + 1, visibleRows.length - 1);
+        updateActiveDescendant();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (!open) {
+          openList();
+          return;
+        }
+        activeIndex = Math.max(activeIndex - 1, 0);
+        updateActiveDescendant();
+      } else if (e.key === 'Enter') {
+        if (open && activeIndex >= 0) {
+          e.preventDefault();
+          selectOption(visibleRows[activeIndex].name);
+        }
+      } else if (e.key === 'Escape') {
+        if (open) {
+          e.preventDefault();
+          closeList();
+        }
+      } else if (e.key === 'Tab') {
+        closeList();
+      }
+    });
+
+    clearBtn.addEventListener('click', () => {
+      selectOption('');
+    });
+
+    toggleBtn.addEventListener('click', () => {
+      if (open) closeList();
+      else openList();
+      input.focus();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!root.contains(e.target as Node)) closeList();
+    });
+
+    // Si se sale sin elegir una opción válida, vuelve al último valor válido.
+    input.addEventListener('blur', () => {
+      window.setTimeout(() => {
+        if (open) return; // el blur vino de un click dentro del propio combobox
+        if (normalize(input.value) !== normalize(lastValidName)) {
+          input.value = lastValidName;
+        }
+      }, 0);
+    });
+
+    // En móvil: al abrir, que el campo quede arriba para que el teclado no tape la lista.
+    input.addEventListener('focus', () => {
+      if (window.matchMedia('(max-width: 639px)').matches) {
+        window.setTimeout(() => input.scrollIntoView({ block: 'start', behavior: 'smooth' }), 150);
+      }
+    });
+
+    // Permite preseleccionar un valor desde fuera (ver ?promo= en BookingForm.astro).
+    (root as HTMLElement & { setValue?: (name: string) => void }).setValue = (name: string) => {
+      if (findOption(name)) selectOption(name);
+    };
+  });
+</script>

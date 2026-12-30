@@ -16,12 +16,79 @@ html {
   scroll-behavior: smooth;
 }
 
+:root {
+  --noise-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
 html,
 body {
-  background: #080808;
+  background-color: #080808;
+  background-image: var(--noise-bg);
+  background-repeat: repeat;
+  background-size: 180px 180px;
+  color-scheme: dark;
   font-family: var(--font-sans);
   height: 100%;
   margin: 0;
+}
+
+/* Grano estático reutilizable sobre superficies ilustradas (ej. escena del Hero),
+   como capa de mezcla, nunca como filtro en vivo. */
+.grain-overlay {
+  position: absolute;
+  inset: 0;
+  background-image: var(--noise-bg);
+  background-repeat: repeat;
+  background-size: 180px 180px;
+  mix-blend-mode: overlay;
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+/* Resplandor de ambiente: luz de lámpara muy sutil, solo detrás del Hero y las
+   cabeceras internas. Nunca cubre toda la página ni usa canvas/WebGL. */
+.ambient-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(42% 32% at 50% 36%, rgba(168, 131, 74, 0.22), rgba(168, 131, 74, 0) 70%),
+    radial-gradient(60% 42% at 50% 58%, rgba(212, 178, 122, 0.1), rgba(212, 178, 122, 0) 75%);
+  animation: ambient-glow-breathe 26s ease-in-out infinite;
+}
+
+@keyframes ambient-glow-breathe {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 768px), (prefers-reduced-motion: reduce) {
+  .ambient-glow {
+    animation: none;
+  }
+}
+
+/* Aparición suave de secciones al hacer scroll. El estado oculto solo lo
+   aplica JavaScript (reveal-pending); sin JS o con prefers-reduced-motion,
+   el contenido queda visible desde el principio. */
+[data-reveal] {
+  transition:
+    opacity 0.6s ease-out,
+    transform 0.6s ease-out;
+}
+.reveal-pending {
+  opacity: 0;
+  transform: translateY(12px);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    transition: none;
+  }
 }
 
 /* Los botones activos muestran la manita (pointer) */
@@ -29,6 +96,25 @@ button:not(:disabled),
 summary,
 select:not(:disabled) {
   cursor: pointer;
+}
+
+/* Tarjetas seleccionables (sede/barbero en la reserva): al elegirla, la capa
+   trasera se desplaza 3px más que en reposo/hover (mismo valor en ambas
+   familias de tarjeta, para que compartan el mismo lenguaje visual). */
+[data-select-card][data-selected='true'] [data-offset-frame] {
+  bottom: -11px;
+  right: -11px;
+}
+@media (min-width: 1024px) {
+  [data-select-card][data-selected='true'] [data-offset-frame] {
+    bottom: -15px;
+    right: -15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-select-card] [data-offset-frame] {
+    transition: none;
+  }
 }
 
 @keyframes pop {

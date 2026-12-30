@@ -1,0 +1,42 @@
+---
+import Motif from '@/components/motifs/Motif.astro';
+
+/** Sillón de barbero en línea fina, asomando cortado por el borde de la sección. */
+interface Props {
+  side?: 'left' | 'right';
+  offset?: string;
+  top?: string;
+  class?: string;
+}
+
+const { side = 'right', offset = '-260px', top = '120px', class: className = '' } = Astro.props;
+---
+
+<Motif side={side} offset={offset} top={top} width={620} height={900} class={className}>
+  <g stroke="var(--color-brass)" stroke-opacity="0.34" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- reposacabezas -->
+    <path d="M250 70 Q250 48 272 48 H348 Q370 48 370 70 V96 Q370 112 354 112 H266 Q250 112 250 96 Z" />
+    <path d="M300 112 V140 M320 112 V140" />
+    <!-- respaldo -->
+    <path d="M190 470 V215 Q190 140 310 140 Q430 140 430 215 V470" />
+    <path d="M206 460 V222 Q206 158 310 158 Q414 158 414 222 V460" />
+    <!-- capitoné (rombos) -->
+    <path
+      d="M230 230 L270 270 L310 230 L350 270 L390 230 M230 310 L270 270 L310 310 L350 270 L390 310 M230 310 L270 350 L310 310 L350 350 L390 310 M230 390 L270 350 L310 390 L350 350 L390 390 M230 390 L270 430 L310 390 L350 430 L390 390"
+    />
+    <!-- brazos -->
+    <path d="M130 440 Q130 410 160 410 H222 Q232 410 232 420 V430 Q232 440 222 440 H170 V560" />
+    <path d="M490 440 Q490 410 460 410 H398 Q388 410 388 420 V430 Q388 440 398 440 H450 V560" />
+    <!-- asiento -->
+    <path d="M150 480 H470 Q500 480 500 510 V540 Q500 570 470 570 H150 Q120 570 120 540 V510 Q120 480 150 480 Z" />
+    <path d="M140 500 H480" />
+    <!-- reposapiés -->
+    <path d="M210 570 L180 690 H440 L410 570" />
+    <path d="M170 690 H450 V706 H170 Z" />
+    <!-- pistón y base -->
+    <path d="M296 706 V800 M324 706 V800 M288 730 H332" />
+    <ellipse cx="310" cy="820" rx="150" ry="24" />
+    <ellipse cx="310" cy="812" rx="150" ry="24" />
+    <path d="M470 760 L520 790 M520 790 L540 784" />
+  </g>
+</Motif>

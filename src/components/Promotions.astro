@@ -1,28 +1,17 @@
 ---
-import FluxLines from '@/components/flux-lines/FluxLines';
 import { promotions } from '@/data/promotions';
 import { whatsappUrl } from '@/data/contact';
+import ChairMotif from '@/components/motifs/ChairMotif.astro';
 ---
 
 <section
   id="promociones"
   aria-labelledby="promociones-title"
-  class="relative isolate select-none overflow-hidden border-t border-brass/30 bg-night px-6 py-24 font-sans text-cream lg:px-10 lg:py-32"
+  class="relative isolate select-none overflow-hidden px-6 py-24 font-sans text-cream lg:px-10 lg:py-32"
 >
-  <div class="absolute inset-0 -z-10 opacity-60">
-    <FluxLines
-      client:visible
-      colors={['#a8834a', '#a8834a', '#a8834a']}
-      glow={2}
-      rimWidth={0.2}
-      lineWidth={1}
-      flowDirection="down"
-      mouseInteraction
-      clickSwirl
-    />
-  </div>
+  <ChairMotif />
 
-  <div class="mx-auto max-w-[1200px]">
+  <div class="relative mx-auto max-w-[1200px]" data-reveal>
     <!-- Encabezado -->
     <header class="text-center">
       <p class="text-base font-semibold uppercase tracking-[0.12em] sm:text-lg text-brass-light">Paquetes</p>
@@ -45,7 +34,7 @@ import { whatsappUrl } from '@/data/contact';
         promotions.map((p) => (
           <li
             class:list={[
-              'flex flex-col rounded-lg border bg-[#0e0e0e] p-8 transition-colors hover:border-brass-light',
+              'flex flex-col rounded-lg border bg-[#0e0e0e] p-8 transition motion-safe:hover:-translate-y-1 hover:border-brass-light',
               p.featured ? 'border-brass' : 'border-brass/30',
             ]}
           >

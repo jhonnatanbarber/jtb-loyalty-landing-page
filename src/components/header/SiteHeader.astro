@@ -1,0 +1,85 @@
+---
+import { Image } from 'astro:assets';
+import DesktopNav from '@/components/header/DesktopNav.astro';
+import MobileMenu from '@/components/header/MobileMenu.astro';
+import { navLinks } from '@/data/site';
+import logo from '@/assets/logo-v2.png';
+
+/**
+ * Header fijo común (escritorio + móvil). Sobre el Hero se ve con un velo
+ * oscuro detrás del texto; al pasar el Hero se vuelve sólido con una
+ * transición suave. La sección activa y el cambio sólido/transparente se
+ * detectan con IntersectionObserver (nunca con un listener de scroll).
+ */
+interface Props {
+  whatsapp: string;
+}
+const { whatsapp } = Astro.props;
+---
+
+<header data-site-header class="fixed inset-x-0 top-0 z-50">
+  <div class="header-veil pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
+  <div class="header-solid pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
+
+  <div class="relative mx-auto flex max-w-[1920px] items-center justify-between px-6 py-4 lg:justify-end lg:px-10 lg:py-5">
+    <a href="/" aria-label="Ir al inicio" class="flex items-center lg:hidden">
+      <Image src={logo} alt="" width={160} loading="eager" class="pointer-events-none h-9 w-auto object-contain" />
+    </a>
+
+    <DesktopNav links={navLinks} />
+    <MobileMenu links={navLinks} whatsapp={whatsapp} />
+  </div>
+</header>
+
+<style>
+  .header-veil {
+    background: linear-gradient(180deg, rgba(8, 8, 8, 0.85) 0%, rgba(8, 8, 8, 0) 200px);
+  }
+  .header-solid {
+    background: rgba(8, 8, 8, 0.92);
+    opacity: 0;
+    transition:
+      opacity 0.22s ease-out,
+      box-shadow 0.22s ease-out;
+  }
+  [data-site-header][data-scrolled='true'] .header-solid {
+    opacity: 1;
+    box-shadow: 0 1px 24px rgba(0, 0, 0, 0.35);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .header-solid {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  const header = document.querySelector<HTMLElement>('[data-site-header]');
+  const hero = document.querySelector<HTMLElement>('[data-hero-sentinel]');
+  if (header && hero) {
+    const scrollIo = new IntersectionObserver(([entry]) => {
+      header.setAttribute('data-scrolled', String(!entry.isIntersecting));
+    });
+    scrollIo.observe(hero);
+  }
+
+  // Sección activa: línea bronce bajo el enlace correspondiente.
+  const sections = Array.from(document.querySelectorAll<HTMLElement>('section[id]'));
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-section-link]'));
+  if (sections.length && links.length) {
+    const byId = new Map(links.map((a) => [a.dataset.sectionLink, a]));
+    const sectionIo = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const link = byId.get(entry.target.id);
+          if (!link) return;
+          links.forEach((a) => a.removeAttribute('data-active'));
+          link.setAttribute('data-active', 'true');
+        });
+      },
+      { rootMargin: '-40% 0px -50% 0px', threshold: 0 }
+    );
+    sections.forEach((section) => sectionIo.observe(section));
+  }
+</script>

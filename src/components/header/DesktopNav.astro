@@ -1,0 +1,62 @@
+---
+import type { NavLink } from '@/data/site';
+
+/**
+ * Enlaces de escritorio con línea bronce animada (hover y sección activa).
+ * Tipografía intacta: la clase LABEL es exactamente la que ya existía en el
+ * menú del Hero, solo se agregan utilidades de posicionamiento/estado.
+ */
+interface Props {
+  links: NavLink[];
+}
+const { links } = Astro.props;
+
+const LABEL = 'font-sans text-base font-semibold uppercase tracking-[0.12em] text-brass-light';
+---
+
+<nav aria-label="Principal" class="hidden items-center gap-8 lg:flex">
+  {
+    links.map((link) => (
+      <a
+        href={link.href}
+        data-nav-link
+        data-section-link={link.id}
+        class={`${LABEL} group relative inline-flex items-center py-2 transition-colors hover:text-cream`}
+      >
+        {link.label}
+        <span class="nav-underline" aria-hidden="true" />
+      </a>
+    ))
+  }
+</nav>
+
+<style>
+  [data-nav-link] {
+    outline-offset: 4px;
+  }
+  [data-nav-link]:focus-visible {
+    outline: 2px solid var(--color-brass);
+    border-radius: 2px;
+  }
+  .nav-underline {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--color-brass);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.2s ease-out;
+  }
+  [data-nav-link]:hover .nav-underline,
+  [data-nav-link]:focus-visible .nav-underline,
+  [data-nav-link][data-active='true'] .nav-underline {
+    transform: scaleX(1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nav-underline {
+      transition: none;
+    }
+  }
+</style>

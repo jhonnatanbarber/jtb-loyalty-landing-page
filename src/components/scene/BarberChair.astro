@@ -1,0 +1,95 @@
+---
+/**
+ * Sillón de barbero visto de espaldas, en volumen, para la escena del Hero.
+ * Pensado para vivir dentro del <defs> de HeroScene.astro: define los
+ * degradados propios del sillón y dos grupos reutilizables:
+ *   #chairBody → el sillón (respaldo con costuras, reposacabezas, brazos
+ *                cromados, asiento, columna hidráulica, pedal y base).
+ *   #chair     → #chairBody + sombra de contacto + reflejo en el piso pulido.
+ * HeroScene lo instancia 3 veces con <use href="#chair" x="..."/>.
+ */
+---
+
+<linearGradient id="leatherBack" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#413427" />
+  <stop offset="0.1" stop-color="#271f18" />
+  <stop offset="0.45" stop-color="#17120d" />
+  <stop offset="0.72" stop-color="#120e0b" />
+  <stop offset="1" stop-color="#0a0807" />
+</linearGradient>
+<linearGradient id="leatherSide" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#0b0908" />
+  <stop offset="0.5" stop-color="#241c16" />
+  <stop offset="1" stop-color="#0b0908" />
+</linearGradient>
+<linearGradient id="chrome" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#352f2a" />
+  <stop offset="0.22" stop-color="#e3d6ba" />
+  <stop offset="0.38" stop-color="#8d7d63" />
+  <stop offset="0.58" stop-color="#413a32" />
+  <stop offset="0.78" stop-color="#2a2521" />
+  <stop offset="1" stop-color="#7a6c57" />
+</linearGradient>
+<linearGradient id="baseTop" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#d6c196" />
+  <stop offset="0.4" stop-color="#6e5a3c" />
+  <stop offset="1" stop-color="#1e1915" />
+</linearGradient>
+<linearGradient id="reflFade" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#fff" stop-opacity="0.22" />
+  <stop offset="0.6" stop-color="#fff" stop-opacity="0" />
+</linearGradient>
+<mask id="reflMask" maskUnits="userSpaceOnUse" x="-200" y="990" width="400" height="300">
+  <rect x="-200" y="990" width="400" height="300" fill="url(#reflFade)" />
+</mask>
+
+<g id="chairBody">
+  <!-- poste del reposacabezas -->
+  <rect x="-14" y="600" width="6" height="40" fill="url(#chrome)" />
+  <rect x="8" y="600" width="6" height="40" fill="url(#chrome)" />
+  <!-- reposacabezas -->
+  <rect x="-52" y="566" width="104" height="40" rx="9" fill="url(#leatherBack)" />
+  <path d="M-46 571 H46" stroke="#5a4a3c" stroke-opacity="0.7" stroke-width="1.2" />
+  <!-- respaldo (visto de espaldas): carcasa con costuras verticales -->
+  <path d="M-92 870 L-88 668 Q-86 636 -54 634 H54 Q86 636 88 668 L92 870 Z" fill="url(#leatherBack)" />
+  <g stroke="#000" stroke-opacity="0.55" stroke-width="2">
+    <path d="M-54 646 V858" /><path d="M-18 642 V860" /><path d="M18 642 V860" /><path d="M54 646 V858" />
+  </g>
+  <g stroke="#7a6350" stroke-opacity="0.4" stroke-width="1">
+    <path d="M-52 648 V856" /><path d="M-16 644 V858" /><path d="M20 644 V858" /><path d="M56 648 V856" />
+  </g>
+  <!-- ribete superior (luz del aplique) -->
+  <path d="M-86 668 Q-84 638 -54 637 H54 Q84 638 86 668" fill="none" stroke="#c9a16a" stroke-opacity="0.55" stroke-width="1.6" />
+  <!-- brillo sutil de cuero en el hombro izquierdo -->
+  <path d="M-84 672 Q-80 700 -74 760" fill="none" stroke="#6b573f" stroke-opacity="0.3" stroke-width="3" stroke-linecap="round" />
+  <!-- brazos -->
+  <path d="M-150 818 H-96 V842 H-150 Q-160 842 -160 830 Q-160 818 -150 818 Z" fill="url(#leatherSide)" />
+  <path d="M150 818 H96 V842 H150 Q160 842 160 830 Q160 818 150 818 Z" fill="url(#leatherSide)" />
+  <rect x="-166" y="816" width="10" height="28" rx="3" fill="url(#chrome)" />
+  <rect x="156" y="816" width="10" height="28" rx="3" fill="url(#chrome)" />
+  <path d="M-150 818 H-96 M96 818 H150" stroke="#c9a16a" stroke-opacity="0.35" stroke-width="1" />
+  <!-- soportes de brazos -->
+  <rect x="-134" y="842" width="8" height="40" fill="#15110e" /><rect x="126" y="842" width="8" height="40" fill="#15110e" />
+  <!-- asiento (se asoma bajo el respaldo) -->
+  <path d="M-120 868 H120 Q132 868 132 882 V896 Q132 906 120 906 H-120 Q-132 906 -132 896 V882 Q-132 868 -120 868 Z" fill="#100d0b" />
+  <path d="M-120 869 H120" stroke="#5a4a3c" stroke-opacity="0.6" stroke-width="1" />
+  <!-- columna hidráulica -->
+  <rect x="-30" y="906" width="60" height="14" rx="4" fill="#1a1612" />
+  <rect x="-17" y="918" width="34" height="62" fill="url(#chrome)" />
+  <g stroke="#000" stroke-opacity="0.35" stroke-width="1"><path d="M-17 932 H17" /><path d="M-17 948 H17" /><path d="M-17 964 H17" /></g>
+  <!-- pedal de la bomba -->
+  <path d="M17 966 L74 984 L80 980" fill="none" stroke="url(#chrome)" stroke-width="5" stroke-linecap="round" />
+  <!-- base -->
+  <ellipse cx="0" cy="994" rx="92" ry="15" fill="#120f0c" />
+  <ellipse cx="0" cy="988" rx="92" ry="15" fill="url(#baseTop)" />
+  <ellipse cx="0" cy="986" rx="70" ry="9" fill="#2a231c" opacity="0.6" />
+</g>
+
+<g id="chair">
+  <ellipse cx="0" cy="1000" rx="150" ry="22" fill="#000" opacity="0.6" />
+  <use href="#chairBody" />
+  <!-- reflejo en el piso pulido -->
+  <g mask="url(#reflMask)">
+    <use href="#chairBody" transform="translate(0 1996) scale(1 -1)" />
+  </g>
+</g>

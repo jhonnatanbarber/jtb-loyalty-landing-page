@@ -1,0 +1,31 @@
+---
+import Motif from '@/components/motifs/Motif.astro';
+
+/** Lámpara colgante en línea fina (roseta, cable, campana y bombilla). */
+interface Props {
+  side?: 'left' | 'right';
+  offset?: string;
+  top?: string;
+  class?: string;
+}
+
+const { side = 'right', offset = '-80px', top = '0px', class: className = '' } = Astro.props;
+---
+
+<Motif side={side} offset={offset} top={top} width={300} height={620} class={className}>
+  <g stroke="var(--color-brass)" stroke-opacity="0.33" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- roseta de techo -->
+    <rect x="130" y="40" width="40" height="14" rx="4" />
+    <!-- cable -->
+    <path d="M150 54 V300" />
+    <!-- remate superior de la campana -->
+    <path d="M110 300 H190 L204 330 H96 Z" />
+    <!-- campana -->
+    <path d="M96 330 L58 470 Q54 486 70 486 H230 Q246 486 242 470 L204 330 Z" />
+    <path d="M74 470 H226" />
+    <!-- portalámparas y bombilla -->
+    <rect x="140" y="486" width="20" height="18" rx="3" />
+    <circle cx="150" cy="528" r="22" />
+    <path d="M150 506 V510 M138 540 L144 548 M162 540 L156 548 M150 550 V558" />
+  </g>
+</Motif>

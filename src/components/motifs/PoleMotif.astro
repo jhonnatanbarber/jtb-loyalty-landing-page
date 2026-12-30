@@ -1,0 +1,51 @@
+---
+import Motif from '@/components/motifs/Motif.astro';
+
+/** Poste de barbero en línea fina: cuerpo cilíndrico con franjas diagonales recortadas. */
+interface Props {
+  side?: 'left' | 'right';
+  offset?: string;
+  top?: string;
+  class?: string;
+}
+
+const { side = 'right', offset = '-150px', top = '60px', class: className = '' } = Astro.props;
+
+const bodyTop = 150;
+const bodyBottom = 670;
+const bodyLeft = 75;
+const bodyRight = 185;
+const bodyH = bodyBottom - bodyTop;
+const slope = 0.68;
+const period = 52;
+const run = bodyH * slope;
+
+const stripes: { x1: number; y1: number; x2: number; y2: number }[] = [];
+for (let x = bodyLeft - run - period; x <= bodyRight + period; x += period) {
+  stripes.push({ x1: x, y1: bodyBottom, x2: x + run, y2: bodyTop });
+}
+
+const uid = Math.random().toString(36).slice(2, 9);
+const clipId = `pole-clip-${uid}`;
+---
+
+<Motif side={side} offset={offset} top={top} width={260} height={820} class={className}>
+  <defs>
+    <clipPath id={clipId}>
+      <rect x={bodyLeft} y={bodyTop} width={bodyRight - bodyLeft} height={bodyH} rx="55" />
+    </clipPath>
+  </defs>
+  <g stroke="var(--color-brass)" stroke-opacity="0.32" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- soporte a la pared -->
+    <path d="M130 56 V150" />
+    <rect x="96" y="36" width="68" height="22" rx="6" />
+    <!-- cuerpo -->
+    <rect x={bodyLeft} y={bodyTop} width={bodyRight - bodyLeft} height={bodyH} rx="55" />
+    <!-- remate inferior -->
+    <rect x="96" y="672" width="68" height="22" rx="6" />
+    <!-- franjas diagonales recortadas al cuerpo -->
+    <g clip-path={`url(#${clipId})`}>
+      {stripes.map((s) => <line x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} />)}
+    </g>
+  </g>
+</Motif>

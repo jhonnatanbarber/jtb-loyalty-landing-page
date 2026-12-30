@@ -1,28 +1,16 @@
 ---
-import FluxLines from '@/components/flux-lines/FluxLines';
-import TeamCard from '@/components/TeamCard.astro';
-import { owner, team } from '@/data/team';
+import TeamSection from '@/components/team/TeamSection.astro';
+import ScissorsMotif from '@/components/motifs/ScissorsMotif.astro';
 ---
 
 <section
   id="nosotros"
   aria-labelledby="nosotros-title"
-  class="relative isolate select-none overflow-hidden border-t border-brass/30 bg-night px-6 py-24 font-sans text-cream lg:px-10 lg:py-32"
+  class="relative isolate select-none overflow-hidden px-4 py-24 font-sans text-cream sm:px-6 lg:px-8 lg:py-32"
 >
-  <div class="absolute inset-0 -z-10 opacity-60">
-    <FluxLines
-      client:visible
-      colors={['#a8834a', '#a8834a', '#a8834a']}
-      glow={2}
-      rimWidth={0.2}
-      lineWidth={1}
-      flowDirection="down"
-      mouseInteraction
-      clickSwirl
-    />
-  </div>
+  <ScissorsMotif />
 
-  <div class="mx-auto max-w-[1200px]">
+  <div class="relative mx-auto max-w-none xl:max-w-[1360px]" data-reveal>
     <!-- Encabezado -->
     <header class="text-center">
       <p class="text-base font-semibold uppercase tracking-[0.12em] text-brass-light sm:text-xl">Nuestro equipo</p>
@@ -43,20 +31,9 @@ import { owner, team } from '@/data/team';
       </p>
     </header>
 
-    <!-- Dueño: solo, al centro y más grande -->
-    <div class="mx-auto mt-20 w-full max-w-[360px] px-3 sm:px-0">
-      <TeamCard member={owner} size="lg" badge="Fundador" />
+    <!-- Equipo: líder + personal, con filtro por sede -->
+    <div class="mt-20">
+      <TeamSection />
     </div>
-
-    <!-- Equipo: tres en una fila, tamaño mediano -->
-    <ul class="mx-auto mt-24 grid max-w-[1000px] gap-x-8 gap-y-16 sm:grid-cols-2 lg:grid-cols-3">
-      {
-        team.map((m, i) => (
-          <li>
-            <TeamCard member={m} badge={String(i + 1).padStart(2, '0')} />
-          </li>
-        ))
-      }
-    </ul>
   </div>
 </section>

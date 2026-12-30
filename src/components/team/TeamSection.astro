@@ -1,0 +1,109 @@
+---
+import { getTeam, TEAM_CARD_BASIS, TEAM_GRID_GAP } from '@/data/team';
+import TeamCard from './TeamCard.astro';
+import SedeFilter from './SedeFilter.astro';
+
+const members = getTeam();
+---
+
+<div data-team-root>
+  <div class="mb-10 flex justify-center lg:mb-12">
+    <SedeFilter />
+  </div>
+
+  <div data-team-grid class:list={['flex flex-wrap justify-center', TEAM_GRID_GAP]}>
+    {members.map((m, i) => <TeamCard member={m} index={i} class={TEAM_CARD_BASIS} />)}
+  </div>
+
+  <p class="mt-10 text-center text-sm text-cream/55 sm:text-base lg:mt-12">
+    Un equipo, un mismo estándar en las dos sedes.
+  </p>
+</div>
+
+<style is:global>
+  [data-team-card] {
+    transition: opacity 150ms ease;
+  }
+  @starting-style {
+    [data-team-card]:not([hidden]) {
+      opacity: 0;
+    }
+  }
+
+  /* Entrada en cascada: solo la primera vez que la sección entra en pantalla. */
+  [data-team-card].team-enter-pending {
+    opacity: 0;
+    transform: translateY(8px);
+    transition:
+      opacity 400ms ease,
+      transform 400ms ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-team-card] {
+      transition: none;
+    }
+    [data-team-card].team-enter-pending {
+      opacity: 1;
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-team-root]');
+  if (root) {
+    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-sede-option]'));
+    const cards = Array.from(root.querySelectorAll<HTMLElement>('[data-team-card]'));
+    const grid = root.querySelector<HTMLElement>('[data-team-grid]');
+
+    const renumber = () => {
+      let n = 0;
+      cards.forEach((card) => {
+        if (card.hidden) return;
+        n += 1;
+        const badge = card.querySelector<HTMLElement>('[data-number]');
+        if (badge) badge.textContent = String(n).padStart(2, '0');
+      });
+    };
+
+    const applyFilter = (filterId: string) => {
+      cards.forEach((card) => {
+        const sedes = (card.dataset.sedes ?? '').split(',').filter(Boolean);
+        const match = filterId === 'todos' || sedes.includes(filterId);
+        card.hidden = !match;
+      });
+      renumber();
+    };
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        buttons.forEach((b) => {
+          b.dataset.active = 'false';
+          b.setAttribute('aria-pressed', 'false');
+        });
+        btn.dataset.active = 'true';
+        btn.setAttribute('aria-pressed', 'true');
+        applyFilter(btn.dataset.sedeOption ?? 'todos');
+      });
+    });
+
+    // Entrada en cascada al entrar en pantalla (una sola vez).
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduced && grid) {
+      cards.forEach((card, i) => {
+        card.classList.add('team-enter-pending');
+        card.style.transitionDelay = `${i * 40}ms`;
+      });
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (!entries[0]?.isIntersecting) return;
+          requestAnimationFrame(() => cards.forEach((c) => c.classList.remove('team-enter-pending')));
+          io.disconnect();
+        },
+        { threshold: 0.1 }
+      );
+      io.observe(grid);
+    }
+  }
+</script>

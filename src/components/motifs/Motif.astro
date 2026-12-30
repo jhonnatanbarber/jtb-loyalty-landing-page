@@ -1,0 +1,75 @@
+---
+/**
+ * Contenedor común para los motivos decorativos de línea fina.
+ * Aplica la máscara de desvanecido vertical (nunca termina en una línea recta)
+ * y las propiedades de accesibilidad/posicionamiento compartidas.
+ */
+interface Props {
+  side: 'left' | 'right' | 'bottom';
+  /** Distancia desde el lado indicado (puede ser negativa para sangrar fuera del borde). */
+  offset?: string;
+  top?: string;
+  width: number;
+  height: number;
+  /** Punto (0–1) donde el motivo llega a opacidad plena, de arriba hacia abajo. */
+  fadeStart?: number;
+  /** Punto (0–1) donde el motivo empieza a desvanecerse de nuevo. */
+  fadeEnd?: number;
+  class?: string;
+  /** A todo el ancho de la sección (para motivos tipo piso), en vez de un bloque de tamaño fijo. */
+  fluid?: boolean;
+}
+
+const {
+  side,
+  offset = '0px',
+  top,
+  width,
+  height,
+  fadeStart = 0.16,
+  fadeEnd = 0.86,
+  class: className = '',
+  fluid = false,
+} = Astro.props;
+
+const uid = Math.random().toString(36).slice(2, 9);
+const gradId = `motif-grad-${uid}`;
+const maskId = `motif-fade-${uid}`;
+
+const position =
+  side === 'left'
+    ? `left:${offset}`
+    : side === 'right'
+      ? `right:${offset}`
+      : fluid
+        ? `left:0;right:0;bottom:${offset}`
+        : `left:50%;transform:translateX(-50%);bottom:${offset}`;
+const positionStyle = [position, top ? `top:${top}` : ''].filter(Boolean).join(';');
+---
+
+<svg
+  class={`motif absolute pointer-events-none select-none ${fluid ? 'w-full' : ''} ${className}`}
+  style={positionStyle}
+  width={fluid ? undefined : width}
+  height={height}
+  viewBox={`0 0 ${width} ${height}`}
+  preserveAspectRatio={fluid ? 'none' : 'xMidYMid meet'}
+  aria-hidden="true"
+  role="presentation"
+  focusable="false"
+>
+  <defs>
+    <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"></stop>
+      <stop offset={fadeStart} stop-color="#fff" stop-opacity="1"></stop>
+      <stop offset={fadeEnd} stop-color="#fff" stop-opacity="1"></stop>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"></stop>
+    </linearGradient>
+    <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height={height}>
+      <rect width={width} height={height} fill={`url(#${gradId})`}></rect>
+    </mask>
+  </defs>
+  <g mask={`url(#${maskId})`}>
+    <slot />
+  </g>
+</svg>

@@ -1,0 +1,196 @@
+---
+import { Image } from 'astro:assets';
+import type { Sede } from '@/data/sedes';
+
+interface Props {
+  sedes: Sede[];
+}
+const { sedes } = Astro.props;
+
+const SELECTOR_BASE =
+  'inline-flex shrink-0 items-center justify-center rounded-full border px-5 py-2 text-xs font-semibold transition-colors sm:text-sm';
+
+const sedeUrls = JSON.stringify(
+  Object.fromEntries(sedes.map((s) => [s.id, { embed: s.mapEmbedUrl, title: `Mapa de ${s.nombre}` }]))
+);
+---
+
+<div data-sede-map data-sede-urls={sedeUrls}>
+  <div class="mb-6 flex justify-start">
+    <div class="flex gap-3 overflow-x-auto pb-1 sm:overflow-visible sm:pb-0" role="group" aria-label="Elegir sede en el mapa">
+      {
+        sedes.map((s, i) => (
+          <button
+            type="button"
+            data-map-sede-option={s.id}
+            aria-pressed={i === 0 ? 'true' : 'false'}
+            data-active={i === 0 ? 'true' : 'false'}
+            class={`${SELECTOR_BASE} border-brass-light text-gold hover:bg-brass-light/10 data-[active=true]:border-gold data-[active=true]:bg-gold data-[active=true]:text-night data-[active=true]:hover:bg-gold`}
+          >
+            {s.nombre}
+          </button>
+        ))
+      }
+    </div>
+  </div>
+
+  <div
+    data-map-stage
+    class="relative h-[320px] w-full overflow-hidden rounded-lg border-2 border-brass-light sm:h-[420px]"
+  >
+    <!-- Facade: portada de la sede activa, hasta que se cargue el mapa -->
+    <div data-map-facade class="absolute inset-0">
+      {
+        sedes.map((s, i) => (
+          <div data-map-cover={s.id} class="absolute inset-0" style={i === 0 ? '' : 'display:none'}>
+            {s.cover && (
+              <Image
+                src={s.cover.img}
+                alt=""
+                widths={[480, 720, 960]}
+                sizes="100vw"
+                loading="lazy"
+                class="h-full w-full object-cover saturate-[.92] contrast-[1.04]"
+              />
+            )}
+          </div>
+        ))
+      }
+      <div class="absolute inset-0 bg-night/55" aria-hidden="true"></div>
+      <button
+        type="button"
+        data-map-open
+        class="absolute left-1/2 top-1/2 inline-flex min-h-14 -translate-x-1/2 -translate-y-1/2 items-center gap-3 rounded-full border border-brass-light bg-night/80 px-7 font-sans text-base font-semibold uppercase tracking-[0.06em] text-gold transition-colors hover:bg-gold hover:text-night"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" stroke-linejoin="round"></path>
+          <circle cx="12" cy="9.5" r="2.6"></circle>
+        </svg>
+        Ver mapa interactivo
+      </button>
+    </div>
+
+    <!-- El <iframe> real se crea por JS la primera vez que hace falta -->
+    <div data-map-iframe-slot class="absolute inset-0 opacity-0 transition-opacity duration-150 motion-reduce:transition-none"></div>
+
+    <button
+      type="button"
+      data-map-catcher
+      aria-label="Activar el mapa para interactuar con él"
+      class="absolute inset-0 hidden cursor-pointer bg-transparent outline-offset-[-4px]"
+    >
+      <span class="pointer-events-none absolute bottom-3 right-3 rounded bg-night/80 px-2 py-1 text-xs text-cream/70">
+        Haz clic para interactuar
+      </span>
+    </button>
+  </div>
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-sede-map]');
+  if (root) {
+    const stage = root.querySelector<HTMLElement>('[data-map-stage]')!;
+    const facade = root.querySelector<HTMLElement>('[data-map-facade]')!;
+    const openBtn = root.querySelector<HTMLButtonElement>('[data-map-open]')!;
+    const iframeSlot = root.querySelector<HTMLElement>('[data-map-iframe-slot]')!;
+    const catcher = root.querySelector<HTMLButtonElement>('[data-map-catcher]')!;
+    const covers = Array.from(root.querySelectorAll<HTMLElement>('[data-map-cover]'));
+
+    let iframe: HTMLIFrameElement | null = null;
+    let currentId = covers[0]?.dataset.mapCover ?? '';
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const sedeUrls = JSON.parse(root.dataset.sedeUrls ?? '{}') as Record<string, { embed: string; title: string }>;
+
+    const showCover = (id: string) => {
+      covers.forEach((c) => {
+        c.style.display = c.dataset.mapCover === id ? '' : 'none';
+      });
+    };
+
+    const ensureIframe = () => {
+      if (iframe) return iframe;
+      iframe = document.createElement('iframe');
+      iframe.loading = 'lazy';
+      iframe.referrerPolicy = 'no-referrer-when-downgrade';
+      iframe.className = 'map-frame h-full w-full border-0';
+      iframe.style.pointerEvents = 'none';
+      iframeSlot.appendChild(iframe);
+      return iframe;
+    };
+
+    const setSrc = (id: string, fade: boolean) => {
+      const info = sedeUrls[id];
+      const f = ensureIframe();
+      if (!info) return;
+      f.title = info.title;
+      if (fade && !reduced) {
+        iframeSlot.style.opacity = '0';
+        window.setTimeout(() => {
+          f.src = info.embed;
+          iframeSlot.style.opacity = '1';
+        }, 150);
+      } else {
+        f.src = info.embed;
+        iframeSlot.style.opacity = '1';
+      }
+    };
+
+    const loadMap = () => {
+      if (iframe) return;
+      setSrc(currentId, false);
+      facade.style.display = 'none';
+      iframeSlot.style.opacity = '1';
+      catcher.classList.remove('hidden');
+    };
+
+    openBtn.addEventListener('click', loadMap);
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          loadMap();
+          io.disconnect();
+        }
+      },
+      { rootMargin: '0px 0px -20% 0px' }
+    );
+    io.observe(stage);
+
+    catcher.addEventListener('click', () => {
+      if (!iframe) return;
+      iframe.style.pointerEvents = 'auto';
+      catcher.classList.add('hidden');
+    });
+    stage.addEventListener('mouseleave', () => {
+      if (!iframe) return;
+      iframe.style.pointerEvents = 'none';
+      catcher.classList.remove('hidden');
+    });
+
+    root.addEventListener('sede-map:select', (e) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (!id || id === currentId) return;
+      currentId = id;
+      showCover(id);
+      root.querySelectorAll<HTMLButtonElement>('[data-map-sede-option]').forEach((btn) => {
+        const match = btn.dataset.mapSedeOption === id;
+        btn.dataset.active = String(match);
+        btn.setAttribute('aria-pressed', String(match));
+      });
+      if (iframe) setSrc(id, true);
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-map-sede-option]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        root.dispatchEvent(new CustomEvent('sede-map:select', { detail: btn.dataset.mapSedeOption }));
+      });
+    });
+  }
+</script>
+
+<style>
+  .map-frame {
+    filter: grayscale(0.3) brightness(0.9);
+  }
+</style>

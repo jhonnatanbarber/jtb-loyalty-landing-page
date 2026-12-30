@@ -1,0 +1,218 @@
+---
+import BarberChair from '@/components/scene/BarberChair.astro';
+
+/**
+ * Ilustración del interior de la barbería para el Hero: paredes, zócalo de
+ * madera, tres estaciones (espejo con arco + apliques), lámparas colgantes,
+ * piso de damero en perspectiva con reflejo, poste de barbero y tres
+ * sillones vistos de espaldas con su reflejo en el piso pulido.
+ *
+ * Escritorio: 3 estaciones. Tablet: 2. Móvil: 1, centrada detrás del contenido.
+ * Sin WebGL/canvas/JS: todo es SVG + CSS (perspectiva del piso vía transform).
+ */
+interface Props {
+  class?: string;
+}
+const { class: className = '' } = Astro.props;
+
+const stations = [860, 1220, 1580];
+---
+
+<div class={`hero-scene pointer-events-none absolute inset-0 overflow-hidden ${className}`} aria-hidden="true" role="presentation">
+  <div class="hero-floor-wrap">
+    <div class="hero-floor"></div>
+    <div class="hero-floor-shine"></div>
+  </div>
+
+  <svg
+    class="hero-illustration"
+    viewBox="0 0 1920 1080"
+    preserveAspectRatio="xMidYMax slice"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <defs>
+      <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#17130f" /><stop offset="1" stop-color="#0f0d0b" />
+      </linearGradient>
+      <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#2a1d13" /><stop offset="1" stop-color="#140e09" />
+      </linearGradient>
+      <linearGradient id="mirror" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#2b2824" /><stop offset="0.45" stop-color="#121110" />
+        <stop offset="0.55" stop-color="#1d1b18" /><stop offset="1" stop-color="#0c0b0a" />
+      </linearGradient>
+      <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#e9c98a" /><stop offset="0.5" stop-color="var(--color-brass)" /><stop offset="1" stop-color="#6b5025" />
+      </linearGradient>
+      <radialGradient id="glow">
+        <stop offset="0" stop-color="#ffd9a0" stop-opacity="0.55" />
+        <stop offset="0.35" stop-color="#c8955a" stop-opacity="0.18" />
+        <stop offset="1" stop-color="#c8955a" stop-opacity="0" />
+      </radialGradient>
+      <radialGradient id="bulb">
+        <stop offset="0" stop-color="#fff3d6" /><stop offset="1" stop-color="#e0a85e" />
+      </radialGradient>
+      <pattern id="poleStripes" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
+        <rect width="40" height="40" fill="#eae3d4" /><rect width="14" height="40" fill="#1a1714" /><rect x="20" width="10" height="40" fill="var(--color-brass)" />
+      </pattern>
+      <clipPath id="poleClip"><rect x="1812" y="300" width="44" height="230" rx="18" /></clipPath>
+
+      <g id="station">
+        <!-- Apliques -->
+        <g class="scene-lights">
+          <circle cx="-150" cy="330" r="110" fill="url(#glow)" /><circle cx="150" cy="330" r="110" fill="url(#glow)" />
+          <circle cx="-150" cy="322" r="11" fill="url(#bulb)" /><circle cx="150" cy="322" r="11" fill="url(#bulb)" />
+        </g>
+        <rect x="-156" y="330" width="12" height="26" rx="3" fill="url(#brass)" />
+        <rect x="144" y="330" width="12" height="26" rx="3" fill="url(#brass)" />
+        <!-- Espejo -->
+        <path d="M-118 590 V300 A118 118 0 0 1 118 300 V590 Z" fill="url(#brass)" />
+        <path d="M-106 580 V302 A106 106 0 0 1 106 302 V580 Z" fill="url(#mirror)" />
+        <path d="M-60 560 L10 250 L40 250 L-30 560 Z" fill="#ffffff" opacity="0.035" />
+        <g opacity="0.18" transform="translate(0 -40) scale(.62)">
+          <rect x="-44" y="610" width="88" height="34" rx="8" fill="#000" />
+          <path d="M-78 860 L-74 680 Q-72 650 -46 648 H46 Q72 650 74 680 L78 860 Z" fill="#000" />
+          <rect x="-130" y="820" width="260" height="22" rx="10" fill="#000" />
+        </g>
+        <!-- Repisa -->
+        <rect x="-150" y="590" width="300" height="16" fill="#1a130c" /><rect x="-150" y="588" width="300" height="3" fill="#8a6a35" />
+      </g>
+
+      <BarberChair />
+    </defs>
+
+    <!-- Paredes -->
+    <rect width="1920" height="780" fill="url(#wall)" />
+    <rect y="0" width="1920" height="70" fill="#0c0a08" />
+    <rect y="70" width="1920" height="4" fill="#6b5025" opacity="0.7" />
+    <!-- Zócalo de madera -->
+    <rect y="610" width="1920" height="170" fill="url(#wood)" />
+    <rect y="606" width="1920" height="5" fill="#8a6a35" opacity="0.8" />
+    <g stroke="#3b2a1a" stroke-width="2" fill="none" opacity="0.9">
+      <rect x="40" y="635" width="200" height="120" /><rect x="270" y="635" width="200" height="120" />
+      <rect x="500" y="635" width="200" height="120" /><rect x="730" y="635" width="200" height="120" />
+      <rect x="960" y="635" width="200" height="120" /><rect x="1190" y="635" width="200" height="120" />
+      <rect x="1420" y="635" width="200" height="120" /><rect x="1650" y="635" width="200" height="120" />
+    </g>
+
+    <!-- Lámparas colgantes -->
+    <g class="scene-lights">
+      {
+        stations.map((x) => (
+          <g transform={`translate(${x},70)`}>
+            <!-- Cable más largo: la pantalla y el resplandor quedan por debajo del menú -->
+            <line x1="0" y1="0" x2="0" y2="180" stroke="#6b5025" stroke-width="2" />
+            <circle cx="0" cy="208" r="120" fill="url(#glow)" />
+            <path d="M-34 180 h68 l-14 28 h-40z" fill="url(#brass)" />
+            <circle cx="0" cy="212" r="6" fill="url(#bulb)" />
+          </g>
+        ))
+      }
+    </g>
+
+    <!-- Espejos con arco + apliques -->
+    <use href="#station" x={stations[0]} class="scene-station scene-station-1" />
+    <use href="#station" x={stations[1]} class="scene-station scene-station-2" />
+    <use href="#station" x={stations[2]} class="scene-station scene-station-3" />
+
+    <!-- Poste de barbero -->
+    <g class="scene-pole">
+      <rect x="1806" y="284" width="56" height="20" rx="6" fill="url(#brass)" />
+      <rect x="1812" y="300" width="44" height="230" rx="18" fill="url(#poleStripes)" clip-path="url(#poleClip)" />
+      <rect x="1812" y="300" width="44" height="230" rx="18" fill="none" stroke="#fff" stroke-opacity="0.12" />
+      <rect x="1806" y="526" width="56" height="20" rx="6" fill="url(#brass)" />
+      <circle class="scene-lights" cx="1834" cy="420" r="150" fill="url(#glow)" opacity="0.5" />
+    </g>
+
+    <!-- Sillones -->
+    <use href="#chair" x={stations[0]} class="scene-station scene-station-1" />
+    <use href="#chair" x={stations[1]} class="scene-station scene-station-2" />
+    <use href="#chair" x={stations[2]} class="scene-station scene-station-3" />
+  </svg>
+
+  <!-- Oscurecido para legibilidad del contenido -->
+  <div class="hero-overlay"></div>
+  <div class="grain-overlay"></div>
+</div>
+
+<style>
+  .hero-floor-wrap {
+    position: absolute;
+    inset: 0;
+    top: 71.3%;
+    perspective: 900px;
+    perspective-origin: 62% 0%;
+    overflow: hidden;
+  }
+  .hero-floor {
+    position: absolute;
+    left: -120%;
+    right: -120%;
+    top: 0;
+    height: 160%;
+    transform-origin: top center;
+    transform: rotateX(72deg);
+    background: repeating-conic-gradient(#1b1915 0 25%, #5a5244 0 50%) 0 0 / 160px 160px;
+    filter: brightness(0.42) saturate(0.7);
+  }
+  .hero-floor-shine {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(60% 70% at 64% 0%, rgba(168, 131, 74, 0.22), transparent 70%),
+      linear-gradient(180deg, rgba(8, 8, 8, 0.15), rgba(8, 8, 8, 0.88));
+  }
+  .hero-illustration {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .hero-overlay {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(
+        90deg,
+        rgba(8, 8, 8, 0.97) 0%,
+        rgba(8, 8, 8, 0.9) 26%,
+        rgba(8, 8, 8, 0.45) 52%,
+        rgba(8, 8, 8, 0.25) 72%,
+        rgba(8, 8, 8, 0.55) 100%
+      ),
+      linear-gradient(180deg, rgba(8, 8, 8, 0.55) 0%, transparent 22%, transparent 70%, #080808 100%);
+  }
+
+  .scene-lights {
+    animation: ambient-glow-breathe 26s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scene-lights {
+      animation: none;
+    }
+  }
+
+  /* Tablet: dos estaciones (se oculta la tercera y el poste). */
+  @media (max-width: 1023px) {
+    .scene-station-3,
+    .scene-pole {
+      display: none;
+    }
+    .scene-lights {
+      animation: none;
+    }
+  }
+
+  /* Móvil: una sola estación, centrada, overlay más oscuro para legibilidad. */
+  @media (max-width: 640px) {
+    .scene-station-2 {
+      display: none;
+    }
+    .hero-overlay {
+      background:
+        linear-gradient(180deg, rgba(8, 8, 8, 0.6) 0%, rgba(8, 8, 8, 0.72) 45%, rgba(8, 8, 8, 0.92) 100%),
+        linear-gradient(0deg, #080808 0%, rgba(8, 8, 8, 0.55) 16%, rgba(8, 8, 8, 0.55) 78%, #080808 100%);
+    }
+  }
+</style>

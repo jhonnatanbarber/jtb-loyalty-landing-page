@@ -1,0 +1,523 @@
+---
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import { galleryPhotos } from './gallery.ts';
+
+/**
+ * Visor de una sola foto: overlay a pantalla completa con zoom (rueda,
+ * pellizco, doble clic/toque) y desplazamiento. Se abre desde cualquier
+ * [data-lightbox-trigger={id}] del documento, centrado en esa foto.
+ * Navegación entre fotos con flechas/teclado, sin volver al collage.
+ *
+ * Reutilizable: cada instancia tiene su propio `id` y su propio set de
+ * `photos`, para poder mostrar galerías distintas (p. ej. una por sede) en la
+ * misma página. El script de más abajo se ejecuta una sola vez (Astro
+ * deduplica el <script>) pero configura TODAS las instancias presentes.
+ *
+ * `loading="lazy"` + el <dialog> cerrado (display: none hasta showModal())
+ * hacen que el navegador solo pida estas imágenes al abrir el visor.
+ */
+interface LightboxPhoto {
+  img: ImageMetadata;
+  alt: string;
+  subtitle?: string;
+}
+interface Props {
+  id?: string;
+  photos?: LightboxPhoto[];
+}
+const { id = 'gallery', photos = galleryPhotos.map((p) => ({ img: p.img, alt: p.alt, subtitle: p.subtitle })) } =
+  Astro.props;
+
+// Versión grande de cada foto: un <img> plano (no <Image>, para poder
+// manipular su transform directamente en JS sin que Astro la reprocese).
+const fulls = await Promise.all(photos.map((p) => getImage({ src: p.img, width: p.img.width })));
+---
+
+<dialog data-lightbox={id} aria-label="Visor de fotos" class="lightbox m-0 max-h-none max-w-none border-0 p-0">
+  <button type="button" data-lb-close aria-label="Cerrar" class="lb-btn lb-close">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+      <path d="M5 5 L19 19 M19 5 L5 19" />
+    </svg>
+  </button>
+
+  <button type="button" data-lb-prev aria-label="Foto anterior" class="lb-btn lb-arrow lb-arrow-prev">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M15 5 L8 12 L15 19" />
+    </svg>
+  </button>
+  <button type="button" data-lb-next aria-label="Foto siguiente" class="lb-btn lb-arrow lb-arrow-next">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 5 L16 12 L9 19" />
+    </svg>
+  </button>
+
+  <div data-lb-stage class="lb-stage" style="touch-action: none;">
+    {
+      photos.map((photo, i) => (
+        <img
+          data-lb-photo
+          data-index={i}
+          src={fulls[i].src}
+          width={fulls[i].attributes.width}
+          height={fulls[i].attributes.height}
+          alt={photo.alt}
+          loading="lazy"
+          draggable="false"
+          class="lb-photo at-rest"
+        />
+      ))
+    }
+  </div>
+
+  <div class="lb-zoom-ui">
+    <button type="button" data-lb-zoom-out aria-label="Alejar" class="lb-btn lb-zoom-btn">−</button>
+    <button type="button" data-lb-zoom-reset aria-label="Restablecer zoom" class="lb-btn lb-zoom-btn lb-zoom-reset">
+      <span data-lb-zoom-level>100%</span>
+    </button>
+    <button type="button" data-lb-zoom-in aria-label="Acercar" class="lb-btn lb-zoom-btn">+</button>
+  </div>
+
+  <p data-lb-caption class="lb-caption text-base text-cream/70 sm:text-lg" aria-live="polite">{photos[0]?.subtitle ?? ''}</p>
+
+  <script
+    is:inline
+    type="application/json"
+    data-lb-subtitles
+    set:html={JSON.stringify(photos.map((p) => p.subtitle ?? ''))}
+  />
+</dialog>
+
+<style is:global>
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: rgb(8 8 8 / 0.95);
+    opacity: 0;
+    transform: scale(0.96);
+    transition:
+      opacity 220ms cubic-bezier(0.23, 1, 0.32, 1),
+      transform 220ms cubic-bezier(0.23, 1, 0.32, 1),
+      overlay 220ms allow-discrete,
+      display 220ms allow-discrete;
+  }
+  .lightbox::backdrop {
+    background: rgb(8 8 8 / 0.95);
+  }
+  .lightbox[open] {
+    opacity: 1;
+    transform: scale(1);
+  }
+  @starting-style {
+    .lightbox[open] {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+  .lightbox.is-closing {
+    opacity: 0;
+    transform: scale(0.97);
+    transition-duration: 180ms;
+  }
+  .lightbox:not([open]) {
+    display: none;
+  }
+
+  .lb-stage {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    min-height: 0;
+    padding: 1.5rem;
+  }
+  .lb-photo {
+    position: absolute;
+    display: none;
+    max-width: 90vw;
+    max-height: 85vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 4px;
+    border: 1px solid rgb(168 131 74 / 0.4);
+    touch-action: none;
+    user-select: none;
+    will-change: transform;
+  }
+  .lb-photo.is-active {
+    display: block;
+  }
+  .lb-photo.at-rest {
+    cursor: zoom-in;
+  }
+
+  .lb-caption {
+    position: relative;
+    padding: 0 1.5rem 1.5rem;
+    text-align: center;
+  }
+
+  .lb-btn {
+    position: absolute;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 2.75rem;
+    width: 2.75rem;
+    border-radius: 9999px;
+    border: 1px solid rgb(168 131 74 / 0.4);
+    background: rgb(8 8 8 / 0.7);
+    color: var(--color-brass-light);
+    outline-offset: 3px;
+    transition:
+      color 160ms ease,
+      border-color 160ms ease,
+      transform 160ms ease;
+  }
+  .lb-btn:hover,
+  .lb-btn:focus-visible {
+    color: var(--color-cream);
+    border-color: var(--color-brass-light);
+  }
+  .lb-btn:active {
+    transform: scale(0.94);
+  }
+  .lb-close {
+    top: 1rem;
+    right: 1rem;
+  }
+  @media (min-width: 1024px) {
+    .lb-close {
+      top: 1.5rem;
+      right: 1.5rem;
+    }
+  }
+  .lb-arrow-prev {
+    left: 0.75rem;
+    top: 50%;
+    translate: 0 -50%;
+  }
+  .lb-arrow-next {
+    right: 0.75rem;
+    top: 50%;
+    translate: 0 -50%;
+  }
+  @media (min-width: 640px) {
+    .lb-arrow-prev {
+      left: 1.5rem;
+    }
+    .lb-arrow-next {
+      right: 1.5rem;
+    }
+  }
+
+  .lb-zoom-ui {
+    position: absolute;
+    bottom: 5.5rem;
+    left: 50%;
+    translate: -50% 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .lb-zoom-btn {
+    position: static;
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+  .lb-zoom-reset {
+    width: auto;
+    min-width: 4.5rem;
+    border-radius: 9999px;
+    padding-inline: 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lightbox,
+    .lightbox.is-closing {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  function setupLightbox(dialog: HTMLDialogElement) {
+    const stage = dialog.querySelector<HTMLElement>('[data-lb-stage]');
+    if (!stage) return;
+    const photos = Array.from(dialog.querySelectorAll<HTMLImageElement>('[data-lb-photo]'));
+    const caption = dialog.querySelector<HTMLElement>('[data-lb-caption]')!;
+    const closeBtn = dialog.querySelector<HTMLButtonElement>('[data-lb-close]')!;
+    const prevBtn = dialog.querySelector<HTMLButtonElement>('[data-lb-prev]')!;
+    const nextBtn = dialog.querySelector<HTMLButtonElement>('[data-lb-next]')!;
+    const zoomInBtn = dialog.querySelector<HTMLButtonElement>('[data-lb-zoom-in]')!;
+    const zoomOutBtn = dialog.querySelector<HTMLButtonElement>('[data-lb-zoom-out]')!;
+    const zoomResetBtn = dialog.querySelector<HTMLButtonElement>('[data-lb-zoom-reset]')!;
+    const zoomLevel = dialog.querySelector<HTMLElement>('[data-lb-zoom-level]')!;
+    const N = photos.length;
+    const subtitles = JSON.parse(dialog.querySelector('[data-lb-subtitles]')?.textContent ?? '[]') as string[];
+    const lightboxId = dialog.dataset.lightbox ?? '';
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const MIN = 1;
+    const MAX = 4;
+
+    let active = 0;
+    let triggerEl: HTMLElement | null = null;
+    let z = { s: 1, x: 0, y: 0 };
+    let activeImg = () => photos[active];
+
+    const norm = (i: number) => ((i % N) + N) % N;
+
+    // ---- Zoom / pan en la foto activa ----
+    const clampPan = (img: HTMLImageElement) => {
+      const maxX = (img.offsetWidth * (z.s - 1)) / 2;
+      const maxY = (img.offsetHeight * (z.s - 1)) / 2;
+      z.x = Math.min(maxX, Math.max(-maxX, z.x));
+      z.y = Math.min(maxY, Math.max(-maxY, z.y));
+    };
+    const applyZoom = (animate = false) => {
+      const img = activeImg();
+      clampPan(img);
+      img.style.transition = animate && !reduced ? 'transform 200ms cubic-bezier(0.23, 1, 0.32, 1)' : 'none';
+      img.style.transform = `translate(${z.x}px, ${z.y}px) scale(${z.s})`;
+      img.classList.toggle('at-rest', z.s === 1);
+      zoomLevel.textContent = `${Math.round(z.s * 100)}%`;
+    };
+    const zoomAt = (next: number, cx: number, cy: number, animate = false) => {
+      const img = activeImg();
+      const s2 = Math.min(MAX, Math.max(MIN, next));
+      const r = img.getBoundingClientRect();
+      const lx = r.left + r.width / 2 - z.x;
+      const ly = r.top + r.height / 2 - z.y;
+      const ox = cx - lx;
+      const oy = cy - ly;
+      z.x = ox - (ox - z.x) * (s2 / z.s);
+      z.y = oy - (oy - z.y) * (s2 / z.s);
+      z.s = s2;
+      if (z.s === 1) z = { s: 1, x: 0, y: 0 };
+      applyZoom(animate || reduced ? false : animate);
+    };
+    const stageCenter = (): [number, number] => {
+      const r = stage.getBoundingClientRect();
+      return [r.left + r.width / 2, r.top + r.height / 2];
+    };
+    const resetZoom = (animate = false) => {
+      z = { s: 1, x: 0, y: 0 };
+      applyZoom(animate);
+    };
+
+    // ---- Mostrar foto `i`, foco inicial y leyenda ----
+    const show = (i: number, { animateZoomReset = false } = {}) => {
+      active = norm(i);
+      photos.forEach((p, idx) => p.classList.toggle('is-active', idx === active));
+      caption.textContent = subtitles[active] ?? '';
+      resetZoom(animateZoomReset);
+    };
+
+    // ---- Abrir / cerrar ----
+    const getFocusable = () => [closeBtn, prevBtn, nextBtn, zoomOutBtn, zoomResetBtn, zoomInBtn];
+
+    const openLightbox = (index: number, trigger: HTMLElement) => {
+      triggerEl = trigger;
+      show(index);
+      dialog.showModal();
+      document.documentElement.style.overflow = 'hidden';
+      closeBtn.focus();
+    };
+
+    const closeLightbox = () => {
+      if (!dialog.open) return;
+      if (reduced) {
+        dialog.close();
+        return;
+      }
+      dialog.classList.add('is-closing');
+      const done = () => {
+        dialog.classList.remove('is-closing');
+        dialog.close();
+      };
+      dialog.addEventListener('transitionend', done, { once: true });
+      setTimeout(done, 220);
+    };
+
+    dialog.addEventListener('close', () => {
+      document.documentElement.style.overflow = '';
+      activeImg().style.transform = '';
+      triggerEl?.focus();
+      triggerEl = null;
+    });
+
+    closeBtn.addEventListener('click', closeLightbox);
+    prevBtn.addEventListener('click', () => show(active - 1));
+    nextBtn.addEventListener('click', () => show(active + 1));
+    zoomInBtn.addEventListener('click', () => zoomAt(z.s * 1.6, ...stageCenter(), true));
+    zoomOutBtn.addEventListener('click', () => zoomAt(z.s / 1.6, ...stageCenter(), true));
+    zoomResetBtn.addEventListener('click', () => resetZoom(true));
+
+    // Cerrar al hacer clic fuera de la foto (si no se está arrastrando)
+    let dragged = false;
+    dialog.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (dragged) return;
+      if (t.closest('[data-lb-photo], .lb-btn')) return;
+      closeLightbox();
+    });
+
+    dialog.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeLightbox();
+        return;
+      }
+      if (e.key === 'ArrowLeft') show(active - 1);
+      if (e.key === 'ArrowRight') show(active + 1);
+      if (e.key === '+' || e.key === '=') zoomAt(z.s * 1.6, ...stageCenter(), true);
+      if (e.key === '-') zoomAt(z.s / 1.6, ...stageCenter(), true);
+      if (e.key === '0') resetZoom(true);
+      if (e.key !== 'Tab') return;
+      const focusables = getFocusable();
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    });
+
+    // Rueda: zoom hacia el cursor. Nunca deja hacer scroll de la página.
+    stage.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        zoomAt(z.s * Math.exp(-e.deltaY * 0.0018), e.clientX, e.clientY);
+      },
+      { passive: false }
+    );
+
+    // Doble clic / doble toque: alterna 1x / 2x en el punto tocado.
+    stage.addEventListener('dblclick', (e) => {
+      const t = e.target as HTMLElement;
+      if (!t.closest('[data-lb-photo]')) return;
+      zoomAt(z.s > 1 ? 1 : 2, e.clientX, e.clientY, true);
+    });
+
+    // ---- Puntero: pan (con zoom), pellizco, y deslizar hacia abajo para cerrar a 1x ----
+    const pts = new Map<number, { x: number; y: number }>();
+    let pinchDist = 0;
+    let moved = false;
+    let panStartX = 0;
+    let panStartY = 0;
+    let swipeStartY = 0;
+    let swipeCandidate = false;
+
+    stage.addEventListener('pointerdown', (e) => {
+      const t = e.target as HTMLElement;
+      if (!t.closest('[data-lb-photo]')) return;
+      (t as Element).setPointerCapture?.(e.pointerId);
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      moved = false;
+      if (pts.size === 2) {
+        const [p, q] = [...pts.values()];
+        pinchDist = Math.hypot(p.x - q.x, p.y - q.y);
+        swipeCandidate = false;
+      } else if (pts.size === 1) {
+        panStartX = e.clientX;
+        panStartY = e.clientY;
+        swipeStartY = e.clientY;
+        swipeCandidate = z.s === 1 && e.pointerType === 'touch';
+        if (z.s > 1) activeImg().style.cursor = 'grabbing';
+      }
+    });
+
+    stage.addEventListener('pointermove', (e) => {
+      const p = pts.get(e.pointerId);
+      if (!p) return;
+
+      if (pts.size === 2) {
+        pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        const [a1, b1] = [...pts.values()];
+        const d = Math.hypot(a1.x - b1.x, a1.y - b1.y);
+        if (pinchDist > 0) zoomAt(z.s * (d / pinchDist), (a1.x + b1.x) / 2, (a1.y + b1.y) / 2);
+        pinchDist = d;
+        moved = true;
+        return;
+      }
+
+      const dx = e.clientX - p.x;
+      const dy = e.clientY - p.y;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (Math.abs(dx) + Math.abs(dy) > 1) moved = true;
+
+      if (z.s > 1) {
+        swipeCandidate = false;
+        z.x += dx;
+        z.y += dy;
+        applyZoom();
+      } else if (swipeCandidate) {
+        const totalDy = e.clientY - swipeStartY;
+        const totalDx = e.clientX - panStartX;
+        if (totalDy > 10 && totalDy > Math.abs(totalDx)) {
+          const img = activeImg();
+          img.style.transition = 'none';
+          img.style.transform = `translateY(${totalDy}px)`;
+          dialog.style.transition = 'none';
+          dialog.style.opacity = String(Math.max(0.4, 1 - totalDy / 400));
+        }
+      }
+    });
+
+    const endPointer = (e: PointerEvent) => {
+      pts.delete(e.pointerId);
+      pinchDist = 0;
+      const img = activeImg();
+      if (z.s > 1) {
+        img.style.cursor = 'grab';
+      } else if (swipeCandidate) {
+        const totalDy = e.clientY - swipeStartY;
+        img.style.transition = '';
+        dialog.style.transition = '';
+        dialog.style.opacity = '';
+        if (totalDy > 110) {
+          img.style.transform = '';
+          closeLightbox();
+        } else {
+          img.style.transform = '';
+        }
+      }
+      swipeCandidate = false;
+      if (moved) {
+        dragged = true;
+        setTimeout(() => (dragged = false), 0);
+      }
+    };
+    stage.addEventListener('pointerup', endPointer);
+    stage.addEventListener('pointercancel', endPointer);
+
+    // Abrir desde cualquier foto que apunte a este visor
+    document.querySelectorAll<HTMLButtonElement>(`[data-lightbox-trigger="${lightboxId}"]`).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const index = Number(btn.dataset.index ?? 0);
+        openLightbox(index, btn);
+      });
+    });
+  }
+
+  document
+    .querySelectorAll<HTMLDialogElement>('[data-lightbox]')
+    .forEach((dialog) => setupLightbox(dialog));
+</script>

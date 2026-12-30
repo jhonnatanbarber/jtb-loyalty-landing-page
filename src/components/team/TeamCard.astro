@@ -1,0 +1,114 @@
+---
+import { Image } from 'astro:assets';
+import { sedeLabel, type TeamMember } from '@/data/team';
+
+/**
+ * Tarjeta de equipo: misma tarjeta para las 7 personas (3:4, mismo borde,
+ * misma doble capa desplazada, mismo hover). Jhonnatan solo se distingue por
+ * su cargo ("Master Barber") y sus dos sedes; en todo lo demás es una tarjeta
+ * más del equipo.
+ *
+ * `selectable` la convierte en un radio (paso 2 de la reserva): input oculto
+ * + label, caption compacta (solo nombre y cargo, sin chip de sede ni
+ * número) y una marca de verificación.
+ */
+interface Props {
+  member: TeamMember;
+  /** Numeración en la esquina (01, 02…). Se omite en "selectable". */
+  index?: number;
+  /** Ancho de la tarjeta dentro de la grilla flex-wrap. */
+  class?: string;
+  selectable?: boolean;
+}
+const { member, index, class: className = '', selectable = false } = Astro.props;
+
+const PILL = 'rounded-full bg-night px-3 py-1 text-sm font-semibold text-gold sm:text-base';
+const PHOTO_FX = 'object-[center_25%] saturate-[.92] contrast-[1.04]';
+---
+
+<label
+  class:list={['group relative block', className, selectable ? 'cursor-pointer' : '']}
+  data-team-card
+  data-sedes={member.sedes.join(',')}
+  data-select-card={selectable ? 'true' : undefined}
+  role={selectable ? 'radio' : undefined}
+  aria-checked={selectable ? 'false' : undefined}
+  aria-label={selectable ? `Elegir a ${member.name}, ${member.role}` : undefined}
+  tabindex={selectable ? 0 : undefined}
+>
+  {
+    selectable && (
+      <input
+        type="radio"
+        name="barber"
+        value={member.id}
+        data-name={member.name}
+        data-role={member.role}
+        required
+        tabindex="-1"
+        class="peer sr-only"
+      />
+    )
+  }
+
+  <!-- Marco desplazado -->
+  <span
+    data-offset-frame
+    class="absolute -bottom-2 -right-2 hidden h-full w-full rounded-lg border-2 border-brass transition-all duration-300 motion-safe:group-hover:-bottom-3 motion-safe:group-hover:-right-3 group-hover:border-gold sm:block lg:-bottom-3 lg:-right-3 lg:motion-safe:group-hover:-bottom-4 lg:motion-safe:group-hover:-right-4"
+    aria-hidden="true"
+  ></span>
+
+  <div
+    data-select-border
+    class="relative flex aspect-[3/4] w-full flex-col overflow-hidden rounded-lg border-[3px] border-brass-light bg-[#0e0e0e] transition-all duration-300 group-hover:border-gold motion-safe:active:scale-[0.98] motion-safe:active:duration-100"
+  >
+    <!-- Foto -->
+    <div class="relative h-full w-full overflow-hidden">
+      <Image
+        src={member.photo}
+        alt={member.alt}
+        widths={[320, 480, 620]}
+        sizes="(min-width: 1024px) 310px, (min-width: 640px) 32vw, 45vw"
+        loading="lazy"
+        draggable="false"
+        class={`h-full w-full ${PHOTO_FX} object-cover transition-transform duration-[400ms] motion-safe:group-hover:scale-[1.04]`}
+      />
+
+      <!-- Degradado inferior -->
+      <div class="team-card-gradient pointer-events-none absolute inset-x-0 bottom-0 h-[45%]" aria-hidden="true"></div>
+
+      {!selectable && typeof index === 'number' && <span data-number class={`absolute left-4 top-4 ${PILL}`}>{String(index + 1).padStart(2, '0')}</span>}
+
+      {
+        selectable && (
+          <span
+            data-select-check
+            class="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full border-2 border-night bg-gold text-night opacity-0 transition-opacity duration-200"
+            aria-hidden="true"
+          >
+            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+          </span>
+        )
+      }
+
+      <div class="absolute inset-x-0 bottom-0 p-[14px] lg:p-[29px]">
+        <h3 class="text-2xl font-semibold leading-tight text-cream sm:text-3xl">{member.name}</h3>
+        <p class="mt-1 text-sm font-semibold uppercase tracking-[0.14em] text-gold sm:text-base">{member.role}</p>
+        {!selectable && <span class={`mt-2 inline-block ${PILL}`}>Sede {sedeLabel(member.sedes)}</span>}
+      </div>
+    </div>
+  </div>
+</label>
+
+<style>
+  .team-card-gradient {
+    background: linear-gradient(0deg, rgba(8, 8, 8, 0.85) 0%, rgba(8, 8, 8, 0) 100%);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-team-card] img {
+      transition: none !important;
+    }
+  }
+</style>

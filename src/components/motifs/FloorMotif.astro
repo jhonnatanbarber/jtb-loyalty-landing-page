@@ -1,0 +1,45 @@
+---
+import Motif from '@/components/motifs/Motif.astro';
+
+/**
+ * Piso de damero en perspectiva, solo líneas (grabado), calculado en build
+ * (sin JavaScript en el navegador). Réplica del cálculo de líneas de fuga del
+ * mockup aprobado: líneas verticales que convergen a un punto de fuga sobre el
+ * lienzo, y líneas horizontales cuyo espaciado decrece hacia el fondo.
+ */
+interface Props {
+  width?: number;
+  height?: number;
+  offset?: string;
+  class?: string;
+}
+
+const { width = 1440, height = 420, offset = '40px', class: className = '' } = Astro.props;
+
+const vx = width / 2;
+const vy = -height * 1.24;
+
+type Line = { x1: number; y1: number; x2: number; y2: number };
+const lines: Line[] = [];
+
+const cellSize = width / 9.6;
+for (let i = -16; i <= 16; i++) {
+  const xb = vx + i * cellSize;
+  const t = (0 - vy) / (height - vy);
+  lines.push({ x1: vx + (xb - vx) * t, y1: 0, x2: xb, y2: height });
+}
+
+let y = height;
+let step = height * 0.1714;
+while (y > 0 && step > 3) {
+  lines.push({ x1: 0, y1: y, x2: width, y2: y });
+  y -= step;
+  step *= 0.8;
+}
+---
+
+<Motif side="bottom" offset={offset} width={width} height={height} fluid class={className}>
+  <g stroke="var(--color-brass)" stroke-opacity="0.4" stroke-width="1.8" stroke-linecap="round" fill="none">
+    {lines.map((l) => <line x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} />)}
+  </g>
+</Motif>

@@ -1,0 +1,197 @@
+---
+import type { NavLink } from '@/data/site';
+import PoleMotif from '@/components/motifs/PoleMotif.astro';
+
+/**
+ * Botón hamburguesa + panel de navegación a pantalla completa para
+ * tablet/móvil (< 1024px). Misma tipografía que el menú de escritorio.
+ */
+interface Props {
+  links: NavLink[];
+  whatsapp: string;
+}
+const { links, whatsapp } = Astro.props;
+
+const LABEL = 'font-sans text-base font-semibold uppercase tracking-[0.12em] text-brass-light';
+const BTN_PRIMARY =
+  'inline-flex min-h-14 w-full max-w-xs items-center justify-center rounded px-9 font-sans text-base font-semibold uppercase tracking-[0.06em] transition-colors bg-cream text-night hover:bg-white';
+---
+
+<button
+  type="button"
+  id="mobile-menu-button"
+  data-menu-toggle
+  aria-label="Abrir menú"
+  aria-expanded="false"
+  aria-controls="mobile-menu-panel"
+  class="relative z-50 flex h-11 w-11 items-center justify-center rounded text-brass-light lg:hidden"
+>
+  <span class="menu-icon" aria-hidden="true">
+    <span class="menu-bar"></span>
+    <span class="menu-bar"></span>
+    <span class="menu-bar"></span>
+  </span>
+</button>
+
+<div
+  id="mobile-menu-panel"
+  data-menu-panel
+  role="dialog"
+  aria-modal="true"
+  aria-label="Menú de navegación"
+  class="fixed inset-0 z-40 flex flex-col overflow-hidden bg-night"
+>
+  <PoleMotif side="right" offset="-90px" top="-40px" class="opacity-80" />
+
+  <nav aria-label="Menú móvil" class="relative z-10 mt-20 flex flex-1 flex-col items-center justify-center gap-2 px-6">
+    {
+      links.map((link, i) => (
+        <a
+          href={link.href}
+          data-menu-link
+          class={`${LABEL} flex min-h-12 w-full items-center justify-center text-center`}
+          style={`transition-delay:${i * 35}ms`}
+        >
+          {link.label}
+        </a>
+      ))
+    }
+  </nav>
+
+  <div class="relative z-10 flex flex-col items-center gap-4 px-6 pb-10">
+    <a
+      href={whatsapp}
+      target="_blank"
+      rel="noopener noreferrer"
+      data-menu-link
+      class={BTN_PRIMARY}
+      style={`transition-delay:${links.length * 35}ms`}
+    >
+      Reservar por WhatsApp
+    </a>
+  </div>
+</div>
+
+<style>
+  .menu-icon {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 22px;
+    height: 16px;
+  }
+  .menu-bar {
+    display: block;
+    height: 2px;
+    width: 100%;
+    border-radius: 1px;
+    background: currentColor;
+    transition:
+      transform 0.2s ease,
+      opacity 0.2s ease;
+  }
+  [data-menu-toggle][aria-expanded='true'] .menu-bar:nth-child(1) {
+    transform: translateY(7px) rotate(45deg);
+  }
+  [data-menu-toggle][aria-expanded='true'] .menu-bar:nth-child(2) {
+    opacity: 0;
+  }
+  [data-menu-toggle][aria-expanded='true'] .menu-bar:nth-child(3) {
+    transform: translateY(-7px) rotate(-45deg);
+  }
+
+  [data-menu-panel] {
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.22s ease-out,
+      visibility 0s linear 0.22s;
+  }
+  [data-menu-panel][data-open='true'] {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.22s ease-out;
+  }
+
+  [data-menu-link] {
+    opacity: 0;
+    transform: translateY(12px);
+    transition:
+      opacity 0.3s ease-out,
+      transform 0.3s ease-out;
+  }
+  [data-menu-panel][data-open='true'] [data-menu-link] {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .menu-bar,
+    [data-menu-panel],
+    [data-menu-link] {
+      transition: none !important;
+    }
+  }
+</style>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+  const panel = document.querySelector<HTMLElement>('[data-menu-panel]');
+  if (toggle && panel) {
+    const getFocusable = () =>
+      Array.from(panel.querySelectorAll<HTMLElement>('a[href], button:not([disabled])'));
+
+    const open = () => {
+      toggle.setAttribute('aria-expanded', 'true');
+      toggle.setAttribute('aria-label', 'Cerrar menú');
+      panel.setAttribute('data-open', 'true');
+      document.documentElement.style.overflow = 'hidden';
+      const focusables = getFocusable();
+      (focusables[0] ?? panel).focus();
+    };
+
+    const close = ({ returnFocus = true } = {}) => {
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-label', 'Abrir menú');
+      panel.removeAttribute('data-open');
+      document.documentElement.style.overflow = '';
+      if (returnFocus) toggle.focus();
+    };
+
+    const isOpen = () => toggle.getAttribute('aria-expanded') === 'true';
+
+    toggle.addEventListener('click', () => (isOpen() ? close() : open()));
+
+    panel.addEventListener('click', (e) => {
+      if (e.target === panel) close();
+    });
+
+    panel.querySelectorAll<HTMLElement>('[data-menu-link]').forEach((link) => {
+      link.addEventListener('click', () => close({ returnFocus: false }));
+    });
+
+    panel.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        close();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const focusables = getFocusable();
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    });
+
+    // Si cambia a escritorio con el panel abierto, lo cerramos.
+    window.matchMedia('(min-width: 1024px)').addEventListener('change', (e) => {
+      if (e.matches && isOpen()) close({ returnFocus: false });
+    });
+  }
+</script>

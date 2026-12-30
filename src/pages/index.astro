@@ -1,7 +1,8 @@
 ---
 import { Image } from 'astro:assets';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import FluxLines from '@/components/flux-lines/FluxLines';
+import HeroScene from '@/components/scene/HeroScene.astro';
+import SiteHeader from '@/components/header/SiteHeader.astro';
 import logo from '@/assets/logo-v2.png';
 import Services from '@/components/Services.astro';
 import Promotions from '@/components/Promotions.astro';
@@ -15,52 +16,22 @@ import { whatsappUrl } from '@/data/contact';
 
 const whatsapp = whatsappUrl();
 
-const nav = [
-  { label: 'Promociones', href: '#promociones' },
-  { label: 'Beneficios', href: '#fidelizacion' },
-  { label: 'Galería', href: '#galeria' },
-  { label: 'Nosotros', href: '#nosotros' },
-  { label: 'Ubicación', href: '#ubicacion' },
-];
-
 const label = 'font-sans text-base font-semibold uppercase tracking-[0.12em] text-brass-light';
 const btn =
   'inline-flex min-h-14 items-center justify-center rounded px-9 font-sans text-base font-semibold uppercase tracking-[0.06em] transition-colors';
 ---
 
 <BaseLayout>
-  <div class="relative isolate flex h-svh select-none flex-col overflow-hidden bg-night text-cream">
-    <!-- Animación a pantalla completa -->
-    <div class="absolute inset-0 -z-10 opacity-60">
-      <FluxLines
-        client:load
-        colors={['#a8834a', '#a8834a', '#a8834a']}
-        glow={2}
-        rimWidth={0.2}
-        lineWidth={1}
-        flowDirection="down"
-        mouseInteraction
-        clickSwirl
-      />
-    </div>
+  <SiteHeader whatsapp={whatsapp} />
 
-    <!-- Barra superior -->
-    <header class="flex items-center justify-end px-6 pt-5 lg:px-10">
-      <nav aria-label="Principal" class="hidden gap-8 md:flex">
-        {
-          nav.map((l) => (
-            <a href={l.href} class={`${label} transition-colors hover:text-cream`}>
-              {l.label}
-            </a>
-          ))
-        }
-      </nav>
-    </header>
+  <div data-hero-sentinel class="relative isolate flex h-svh select-none flex-col overflow-hidden text-cream">
+    <!-- Escena ilustrada del interior de la barbería -->
+    <HeroScene class="-z-10" />
 
-    <!-- Escena principal centrada -->
-    <main class="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 pb-20 pt-3 text-center sm:gap-4">
+    <!-- Contenido: centrado en móvil, a la izquierda desde escritorio -->
+    <main class="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 pb-20 pt-16 text-center sm:gap-4 lg:items-start lg:px-10 lg:pb-24 lg:pt-10 lg:text-left xl:px-16">
       <!-- Logo completo (v2) -->
-      <h1 class="flex min-h-0 w-full flex-1 items-center justify-center">
+      <h1 class="flex min-h-0 w-full flex-1 items-center justify-center lg:w-auto lg:flex-none lg:justify-start">
         <Image
           src={logo}
           alt="Jhonnatan The Barber"
@@ -80,7 +51,7 @@ const btn =
         <footer class={`${label} mt-2 [text-shadow:0_0_12px_#000]`}>Afilando estilo desde 2015</footer>
       </blockquote>
 
-      <div class="flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
+      <div class="flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row lg:justify-start">
         <a
           href={whatsapp}
           target="_blank"
@@ -105,7 +76,7 @@ const btn =
   <LoyaltyProgram whatsapp={whatsapp} />
   <Gallery whatsapp={whatsapp} />
   <About />
-  <Location whatsapp={whatsapp} />
+  <Location />
   <Footer />
   <ScrollTop />
 </BaseLayout>

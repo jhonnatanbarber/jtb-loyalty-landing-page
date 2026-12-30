@@ -1,0 +1,35 @@
+---
+import Motif from '@/components/motifs/Motif.astro';
+
+/** Espejo con arco en línea fina (repisa, tijera, frasco, aplique), cortado por el borde. */
+interface Props {
+  side?: 'left' | 'right';
+  offset?: string;
+  top?: string;
+  class?: string;
+}
+
+const { side = 'left', offset = '-250px', top = '40px', class: className = '' } = Astro.props;
+---
+
+<Motif side={side} offset={offset} top={top} width={520} height={860} class={className}>
+  <g stroke="var(--color-brass)" stroke-opacity="0.34" stroke-width="2.3" fill="none" stroke-linecap="round">
+    <!-- marco exterior e interior -->
+    <path d="M90 700 V290 A170 170 0 0 1 430 290 V700 Z" />
+    <path d="M110 684 V292 A150 150 0 0 1 410 292 V684 Z" />
+    <!-- ornamento superior -->
+    <path d="M232 122 Q260 96 288 122 M246 118 Q260 106 274 118" />
+    <circle cx="260" cy="100" r="5" />
+    <!-- reflejo -->
+    <path d="M170 640 L270 230 M200 640 L292 262" stroke-opacity="0.16" />
+    <!-- repisa -->
+    <path d="M60 700 H460 M70 716 H450 M60 700 V716 M460 700 V716" />
+    <!-- objetos en la repisa: tijera y frasco -->
+    <path d="M150 700 V660 Q150 650 160 650 H170 Q180 650 180 660 V700 M158 650 V636 H172 V650" />
+    <circle cx="350" cy="690" r="8" /><circle cx="374" cy="690" r="8" />
+    <path d="M356 684 L392 652 M368 684 L332 652" />
+    <!-- aplique -->
+    <path d="M470 330 V370 M462 370 H478 M452 330 Q470 300 488 330 Z" />
+    <path d="M470 380 Q482 400 470 420" />
+  </g>
+</Motif>

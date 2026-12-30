@@ -1,7 +1,8 @@
-import { owner, team } from '@/data/team';
-import { categories } from '@/data/services';
+import { getTeam } from '@/data/team';
+import { categories, formatPrice } from '@/data/services';
 import { promotions } from '@/data/promotions';
 import { WHATSAPP_NUMBER } from '@/data/contact';
+import { formatHoraReserva } from '@/utils/time';
 
 // ---------------------------------------------------------------------------
 // API de disponibilidad (por crear)
@@ -23,7 +24,7 @@ import { WHATSAPP_NUMBER } from '@/data/contact';
 export const AVAILABILITY_API = ''; // TODO: URL de tu API
 
 // Atención de 09:00 a 21:00.
-export const OPEN_HOUR = 9;
+export const OPEN_HOUR = 10;
 export const CLOSE_HOUR = 21;
 /** Cada cuántos minutos se ofrece una hora de inicio (30 = 09:00, 09:30, 10:00…). */
 export const SLOT_MINUTES = 30;
@@ -63,8 +64,8 @@ export interface Barber {
   role: string;
 }
 
-/** El "id" coincide con el nombre de la foto en src/assets/team/. */
-export const barbers: Barber[] = [owner, ...team].map((m) => ({ id: m.photo, name: m.name, role: m.role }));
+/** El "id" coincide con el nombre de archivo (sin extensión) en src/assets/team/. */
+export const barbers: Barber[] = getTeam().map((m) => ({ id: m.id, name: m.name, role: m.role }));
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -160,19 +161,37 @@ export async function getBusy(barber: string, date: string): Promise<BusyRange[]
   return simulateBusy(barber, date);
 }
 
-// --- Servicios para elegir ---------------------------------------------------
-export interface ServiceGroup {
-  group: string;
-  items: string[];
+// --- Servicios para elegir (combobox del paso de fecha/datos) ---------------
+export interface ServiceOption {
+  name: string;
+  /** "S/ 25", "Desde S/ 80", "Cortesía"… según formatPrice/el precio del paquete. */
+  price?: string;
+  minutes: number;
 }
 
-export const serviceGroups = (): ServiceGroup[] => [
-  { group: 'Promociones', items: promotions.map((p) => p.name) },
-  { group: 'Servicios', items: categories.find((c) => c.id === 'servicios')?.items.map((i) => i.name) ?? [] },
+export interface ServiceOptionGroup {
+  group: string;
+  items: ServiceOption[];
+}
+
+export const serviceOptions = (): ServiceOptionGroup[] => [
+  {
+    group: 'Promociones',
+    items: promotions.map((p) => ({ name: p.name, price: `S/ ${p.price}`, minutes: serviceMinutes(p.name) })),
+  },
+  {
+    group: 'Servicios',
+    items: (categories.find((c) => c.id === 'servicios')?.items ?? []).map((i) => ({
+      name: i.name,
+      price: formatPrice(i) || undefined,
+      minutes: serviceMinutes(i.name),
+    })),
+  },
 ];
 
 // --- Mensaje de WhatsApp -----------------------------------------------------
 export interface BookingData {
+  sede: string;
   barber: string;
   date: string;
   time: string;
@@ -187,9 +206,10 @@ export const buildMessage = (d: BookingData): string =>
   [
     `Hola, soy *${d.name}* y quiero agendar mi cita en Jhonnatan The Barber. Estos son los datos de mi reserva:`,
     '',
+    `*Sede:* ${d.sede}`,
     `*Barbero:* ${d.barber}`,
     `*Fecha:* ${formatDateEs(d.date)}`,
-    `*Hora:* ${d.time}`,
+    `*Hora:* ${formatHoraReserva(d.time)}`,
     `*Servicio:* ${d.service || 'Lo decido en la barbería'}`,
     `*Mi teléfono:* ${d.phone}`,
     '',
@@ -237,6 +257,7 @@ export async function submitBooking(d: BookingPayload): Promise<boolean> {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        sede: d.sede,
         barber: { id: d.barberId, name: d.barber },
         date: d.date,
         time: d.time,

@@ -1,0 +1,41 @@
+---
+import Motif from '@/components/motifs/Motif.astro';
+
+/** Tijeras cruzadas y peine, en línea fina. */
+interface Props {
+  side?: 'left' | 'right';
+  offset?: string;
+  top?: string;
+  class?: string;
+}
+
+const { side = 'left', offset = '-120px', top = '80px', class: className = '' } = Astro.props;
+
+const combX = 40;
+const combY = 440;
+const combW = 230;
+const combToothLen = 40;
+const teethCount = 13;
+const teeth: { x: number }[] = Array.from({ length: teethCount }, (_, i) => ({
+  x: combX + (combW / (teethCount - 1)) * i,
+}));
+---
+
+<Motif side={side} offset={offset} top={top} width={400} height={700} class={className}>
+  <g stroke="var(--color-brass)" stroke-opacity="0.32" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- peine, apoyado detrás en diagonal -->
+    <g transform={`translate(${combX} ${combY}) rotate(18)`}>
+      <rect x="0" y="0" width={combW} height="26" rx="6" />
+      {teeth.map((t) => <line x1={t.x} y1="26" x2={t.x} y2={26 + combToothLen} />)}
+    </g>
+    <!-- hoja 1 -->
+    <path d="M210 360 L120 120 Q116 104 128 100 Q146 104 160 138 L224 340 Z" />
+    <!-- hoja 2 -->
+    <path d="M190 360 L280 120 Q284 104 272 100 Q254 104 240 138 L176 340 Z" />
+    <!-- pivote -->
+    <circle cx="200" cy="368" r="11" />
+    <!-- mangos -->
+    <path d="M212 388 Q256 410 262 460 Q266 500 232 518 Q196 532 176 504 Q160 480 176 454 Q188 434 212 388 Z" />
+    <path d="M188 388 Q144 410 138 460 Q134 500 168 518 Q204 532 224 504 Q212 434 188 388 Z" />
+  </g>
+</Motif>

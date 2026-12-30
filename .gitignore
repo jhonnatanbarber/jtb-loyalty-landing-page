@@ -12,13 +12,35 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-
 # environment variables
 .env
 .env.production
+.env.local
+.env.*.local
 
 # macOS-specific files
 .DS_Store
+Thumbs.db
 
 # jetbrains setting folder
 .idea/
+
+# editor/session swap files
+*.swp
+*.swo
+*~
+
+# archivos y carpetas temporales de depuración (capturas, scripts sueltos de prueba)
+.tmp-*
+.tmp-shots/
+*.tmp
+
+# caché y configuración local de herramientas de IA / agentes (no son parte del proyecto)
+.agents/
+.codex/
+.impeccable/
+skills-lock.json
+.claude/agents/
+.claude/skills/
+.claude/settings.local.json
+design-reference/

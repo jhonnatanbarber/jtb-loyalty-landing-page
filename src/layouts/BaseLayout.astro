@@ -13,6 +13,7 @@ const { title = 'Jhonnatan The Barber' } = Astro.props;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#080808" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>{title}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -36,6 +37,27 @@ const { title = 'Jhonnatan The Barber' } = Astro.props;
         const promo = text.match(/promoci[óo]n\s+(.+)$/i)?.[1];
         location.href = '/reservar' + (promo ? '?promo=' + encodeURIComponent(promo) : '');
       });
+    </script>
+
+    <script>
+      // Aparición suave de secciones al entrar en viewport (opacity + translate).
+      const items = document.querySelectorAll<HTMLElement>('[data-reveal]');
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (items.length && !reduced) {
+        items.forEach((el) => el.classList.add('reveal-pending'));
+        const io = new IntersectionObserver(
+          (entries, obs) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.remove('reveal-pending');
+                obs.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.15, rootMargin: '0px 0px -8% 0px' }
+        );
+        items.forEach((el) => io.observe(el));
+      }
     </script>
   </body>
 </html>

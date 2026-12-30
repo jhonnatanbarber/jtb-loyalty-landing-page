@@ -1,0 +1,68 @@
+---
+import { sedes } from '@/data/sedes';
+import SedeCard from './SedeCard.astro';
+import SedeMap from './SedeMap.astro';
+import GalleryLightbox from '@/components/gallery/GalleryLightbox.astro';
+---
+
+<div data-location-section>
+  <div class="grid grid-cols-1 gap-y-[16px] sm:gap-y-[20px] lg:grid-cols-12 lg:gap-x-[28px] lg:gap-y-0">
+    {
+      sedes.map((sede, i) => (
+        <div class="lg:col-span-6">
+          <SedeCard sede={sede} active={i === 0} />
+        </div>
+      ))
+    }
+  </div>
+
+  <div class="mt-[16px] sm:mt-[20px] lg:mt-[28px]">
+    <SedeMap sedes={sedes} />
+  </div>
+</div>
+
+{sedes.map((sede) => <GalleryLightbox id={sede.id} photos={sede.photos} />)}
+
+<script>
+  const section = document.querySelector<HTMLElement>('[data-location-section]');
+  if (section) {
+    const cards = Array.from(section.querySelectorAll<HTMLElement>('[data-sede-card]'));
+    const verMapaBtns = Array.from(section.querySelectorAll<HTMLButtonElement>('[data-ver-mapa]'));
+    const mapRoot = section.querySelector<HTMLElement>('[data-sede-map]');
+    const mapStage = section.querySelector<HTMLElement>('[data-map-stage]');
+
+    const setActiveCards = (id: string | undefined) => {
+      if (!id) return;
+      cards.forEach((card) => {
+        const match = card.dataset.sedeId === id;
+        const border = card.querySelector<HTMLElement>('[data-sede-border]');
+        if (!border) return;
+        border.classList.toggle('border-brass-light', match);
+        border.classList.toggle('border-brass/40', !match);
+      });
+    };
+
+    const selectSede = (id: string | undefined, opts: { scroll?: boolean } = {}) => {
+      if (!id) return;
+      setActiveCards(id);
+      mapRoot?.dispatchEvent(new CustomEvent('sede-map:select', { detail: id }));
+      if (opts.scroll) mapStage?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    cards.forEach((card) => {
+      card.addEventListener('click', (e) => {
+        if ((e.target as HTMLElement).closest('a, button')) return;
+        selectSede(card.dataset.sedeId);
+      });
+    });
+
+    verMapaBtns.forEach((btn) => {
+      btn.addEventListener('click', () => selectSede(btn.dataset.verMapa, { scroll: true }));
+    });
+
+    // Un chip del selector del mapa también actualiza el borde de las tarjetas.
+    mapRoot?.querySelectorAll<HTMLButtonElement>('[data-map-sede-option]').forEach((btn) => {
+      btn.addEventListener('click', () => setActiveCards(btn.dataset.mapSedeOption));
+    });
+  }
+</script>

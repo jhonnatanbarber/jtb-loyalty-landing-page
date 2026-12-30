@@ -1,0 +1,22 @@
+---
+import { sedeFilters } from '@/data/team';
+
+/** Chips de filtro por sede. Contorno bronce; el activo, relleno. */
+const BASE = 'inline-flex shrink-0 items-center justify-center rounded-full border px-5 py-2 text-xs font-semibold transition-colors sm:text-sm';
+---
+
+<div class="flex gap-3 overflow-x-auto pb-1 sm:overflow-visible sm:pb-0" data-sede-filter role="group" aria-label="Filtrar equipo por sede">
+  {
+    sedeFilters.map((f, i) => (
+      <button
+        type="button"
+        data-sede-option={f.id}
+        aria-pressed={i === 0 ? 'true' : 'false'}
+        class={`${BASE} border-brass-light text-gold hover:bg-brass-light/10 data-[active=true]:border-gold data-[active=true]:bg-gold data-[active=true]:text-night data-[active=true]:hover:bg-gold`}
+        data-active={i === 0 ? 'true' : 'false'}
+      >
+        {f.label}
+      </button>
+    ))
+  }
+</div>

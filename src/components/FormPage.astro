@@ -1,7 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Footer from '@/components/Footer.astro';
-import FluxLines from '@/components/flux-lines/FluxLines';
 
 interface Props {
   title: string;
@@ -15,19 +14,8 @@ const { title, eyebrow, heading, intro, wide = false } = Astro.props;
 ---
 
 <BaseLayout title={`${title} | Jhonnatan The Barber`}>
-  <div class="relative isolate flex min-h-screen flex-col bg-night font-sans text-cream">
-    <div class="absolute inset-0 -z-10 opacity-60">
-      <FluxLines
-        client:idle
-        colors={['#a8834a', '#a8834a', '#a8834a']}
-        glow={2}
-        rimWidth={0.2}
-        lineWidth={1}
-        flowDirection="down"
-        mouseInteraction
-        clickSwirl
-      />
-    </div>
+  <div class="relative isolate flex min-h-screen flex-col font-sans text-cream">
+    <div class="ambient-glow -z-10" aria-hidden="true"></div>
 
     <header class="px-6 pt-6 lg:px-10">
       <a
