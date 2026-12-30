@@ -13,7 +13,7 @@ export const promotions: Promotion[] = [
   {
     name: 'Básic Pro',
     price: 25,
-    includes: ['Corte', 'Lavado'],
+    includes: ['Lavado', 'Asesoría', 'Corte', 'Peinado'],
   },
   {
     name: 'The Barber Premium',
@@ -23,7 +23,6 @@ export const promotions: Promotion[] = [
       'Diseño de cejas',
       'Lavado',
       'Bebida (gaseosa o agua)',
-      'Kiss express ó polvo texturizador',
       'Styling (peinado con producto)',
       'Masaje relajante',
     ],

@@ -16,8 +16,7 @@ const { whatsapp } = Astro.props;
 
 const byId = (id: string): ServiceCategory => categories.find((c) => c.id === id)!;
 const main = byId('servicios');
-const left = ['colorimetria', 'bebidas', 'kids'].map(byId);
-const totalStyle = byId('total-style');
+const secondary = ['colorimetria', 'kids'].map(byId);
 
 const card = 'rounded-lg border border-brass/30 bg-night p-6 sm:p-10 transition motion-safe:hover:-translate-y-1 hover:border-brass-light';
 const catTitle = 'text-lg font-semibold uppercase tracking-[0.08em] text-brass-light sm:text-2xl';
@@ -70,13 +69,11 @@ const catTitle = 'text-lg font-semibold uppercase tracking-[0.08em] text-brass-l
       </article>
 
       <div class="grid items-start gap-6 md:grid-cols-2">
-        <!-- Columna izquierda -->
-        <div class="space-y-6">
-          {
-            left.map((cat) =>
-              cat.id === 'kids' ? (
-                <KidsCard cat={cat} />
-              ) : (
+        {
+          secondary.map((cat) =>
+            cat.id === 'kids' ? (
+              <KidsCard cat={cat} />
+            ) : (
               <article class={card} aria-labelledby={`cat-${cat.id}`}>
                 <h3 id={`cat-${cat.id}`} class={catTitle}>
                   {cat.title}
@@ -100,26 +97,9 @@ const catTitle = 'text-lg font-semibold uppercase tracking-[0.08em] text-brass-l
                   ))}
                 </ul>
               </article>
-              )
             )
-          }
-        </div>
-
-        <!-- Total Style -->
-        <article class={card} aria-labelledby={`cat-${totalStyle.id}`}>
-          <h3 id={`cat-${totalStyle.id}`} class={catTitle}>{totalStyle.title}</h3>
-          <ul class="mt-6 space-y-3">
-            {
-              totalStyle.items.map((s) => (
-                <li class="flex items-baseline gap-3 text-base sm:text-lg">
-                  <span>{s.name}</span>
-                  <span class="mb-1 min-w-4 flex-1 self-end border-b border-dotted border-brass/60" aria-hidden="true" />
-                  <span class="whitespace-nowrap font-semibold text-brass-light">{formatPrice(s)}</span>
-                </li>
-              ))
-            }
-          </ul>
-        </article>
+          )
+        }
       </div>
     </div>
 
