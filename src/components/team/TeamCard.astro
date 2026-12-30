@@ -74,8 +74,9 @@ const PHOTO_FX = 'object-[center_25%] saturate-[.92] contrast-[1.04]';
         class={`h-full w-full ${PHOTO_FX} object-cover transition-transform duration-[400ms] motion-safe:group-hover:scale-[1.04]`}
       />
 
-      <!-- Degradado inferior -->
-      <div class="team-card-gradient pointer-events-none absolute inset-x-0 bottom-0 h-[45%]" aria-hidden="true"></div>
+      <!-- Degradado inferior: reforzado en móvil por si la foto trae el letrero del local detrás -->
+      <div class="team-card-gradient-mobile pointer-events-none absolute inset-x-0 bottom-0 h-[55%] sm:hidden" aria-hidden="true"></div>
+      <div class="team-card-gradient pointer-events-none absolute inset-x-0 bottom-0 hidden h-[45%] sm:block" aria-hidden="true"></div>
 
       {!selectable && typeof index === 'number' && <span data-number class={`absolute left-4 top-4 ${PILL}`}>{String(index + 1).padStart(2, '0')}</span>}
 
@@ -94,7 +95,7 @@ const PHOTO_FX = 'object-[center_25%] saturate-[.92] contrast-[1.04]';
       }
 
       <div class="absolute inset-x-0 bottom-0 p-[14px] lg:p-[29px]">
-        <h3 class="text-2xl font-semibold leading-tight text-cream sm:text-3xl">{member.name}</h3>
+        <h3 class="text-2xl font-semibold leading-tight text-cream [text-shadow:0_1px_8px_rgba(0,0,0,0.6)] sm:text-3xl sm:[text-shadow:none]">{member.name}</h3>
         <p class="mt-1 text-sm font-semibold uppercase tracking-[0.14em] text-gold sm:text-base">{member.role}</p>
         {!selectable && <span class={`mt-2 inline-block ${PILL}`}>Sede {sedeLabel(member.sedes)}</span>}
       </div>
@@ -105,6 +106,9 @@ const PHOTO_FX = 'object-[center_25%] saturate-[.92] contrast-[1.04]';
 <style>
   .team-card-gradient {
     background: linear-gradient(0deg, rgba(8, 8, 8, 0.85) 0%, rgba(8, 8, 8, 0) 100%);
+  }
+  .team-card-gradient-mobile {
+    background: linear-gradient(0deg, rgba(8, 8, 8, 0.95) 0%, rgba(8, 8, 8, 0) 100%);
   }
   @media (prefers-reduced-motion: reduce) {
     [data-team-card] img {

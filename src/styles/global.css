@@ -73,20 +73,24 @@ body {
   }
 }
 
-/* Aparición suave de secciones al hacer scroll. El estado oculto solo lo
-   aplica JavaScript (reveal-pending); sin JS o con prefers-reduced-motion,
-   el contenido queda visible desde el principio. */
-[data-reveal] {
+/* Aparición suave de bloques al hacer scroll. El estado oculto (reveal-pending)
+   solo existe bajo .js-reveal (agregada por un script en <head> apenas carga
+   el documento) y solo lo aplica JavaScript sobre cada bloque directo de
+   [data-reveal], nunca sobre la sección completa. Sin JS, con
+   prefers-reduced-motion, o si por lo que sea el script de <head> no corrió,
+   el contenido es visible desde el principio: nunca depende del JS para
+   poder verse. */
+.js-reveal [data-reveal] > * {
   transition:
     opacity 0.6s ease-out,
     transform 0.6s ease-out;
 }
-.reveal-pending {
+.js-reveal [data-reveal] > .reveal-pending {
   opacity: 0;
   transform: translateY(12px);
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-reveal] {
+  .js-reveal [data-reveal] > * {
     transition: none;
   }
 }

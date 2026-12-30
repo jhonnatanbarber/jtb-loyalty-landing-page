@@ -22,6 +22,12 @@ const { title = 'Jhonnatan The Barber' } = Astro.props;
       href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Fredoka:wght@500;600;700&family=Pirata+One&family=Poppins:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
+    <script is:inline>
+      // Se agrega lo antes posible (bloqueante, en <head>): el CSS de reveal-pending
+      // solo aplica bajo .js-reveal, así que sin JS (o si este script no llega a
+      // correr) el contenido de [data-reveal] nunca se oculta.
+      document.documentElement.classList.add('js-reveal');
+    </script>
   </head>
   <body>
     <slot />
@@ -41,10 +47,21 @@ const { title = 'Jhonnatan The Barber' } = Astro.props;
 
     <script>
       // Aparición suave de secciones al entrar en viewport (opacity + translate).
-      const items = document.querySelectorAll<HTMLElement>('[data-reveal]');
+      // Se observa cada bloque directo de [data-reveal] por separado (no la
+      // sección entera): una sección más alta que la pantalla en móvil nunca
+      // cumpliría un umbral calculado sobre su propia altura completa, y se
+      // quedaría invisible para siempre.
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (items.length && !reduced) {
-        items.forEach((el) => el.classList.add('reveal-pending'));
+      const roots = document.querySelectorAll<HTMLElement>('[data-reveal]');
+      if (roots.length && !reduced) {
+        const targets: HTMLElement[] = [];
+        roots.forEach((root) => {
+          const children = Array.from(root.children) as HTMLElement[];
+          (children.length ? children : [root]).forEach((el) => {
+            el.classList.add('reveal-pending');
+            targets.push(el);
+          });
+        });
         const io = new IntersectionObserver(
           (entries, obs) => {
             entries.forEach((entry) => {
@@ -54,9 +71,9 @@ const { title = 'Jhonnatan The Barber' } = Astro.props;
               }
             });
           },
-          { threshold: 0.15, rootMargin: '0px 0px -8% 0px' }
+          { threshold: 0.1, rootMargin: '0px 0px -10% 0px' }
         );
-        items.forEach((el) => io.observe(el));
+        targets.forEach((el) => io.observe(el));
       }
     </script>
   </body>

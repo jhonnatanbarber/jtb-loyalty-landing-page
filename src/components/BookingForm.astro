@@ -57,8 +57,8 @@ const BTN_GHOST =
       </h2>
       <p class="mt-3 text-center text-lg text-cream/75 sm:text-xl">Toca una sede para continuar.</p>
 
-      <div class="mx-auto mt-8 w-[90vw] max-w-[1200px] px-8">
-        <div data-sede-grid role="radiogroup" aria-label="Elegir sede" class="flex flex-wrap justify-center gap-[20px] lg:gap-[32px]">
+      <div class="mx-auto mt-8 w-full max-w-[1200px] px-4 sm:w-[90vw] sm:px-8">
+        <div data-sede-grid role="radiogroup" aria-label="Elegir sede" class="flex flex-wrap justify-center gap-4 sm:gap-[20px] lg:gap-[32px]">
           {sedes.map((sede) => <SedeCard sede={sede} selectable class={SEDE_CARD_WIDTH} />)}
         </div>
       </div>

@@ -51,45 +51,95 @@ const BTN_OUTLINE =
 
       <div
         data-select-border
-        class="relative flex aspect-[4/3] w-full flex-col overflow-hidden rounded-lg border-[3px] border-brass/40 bg-[#0e0e0e] transition-all duration-300 motion-safe:active:scale-[0.98] motion-safe:active:duration-100 sm:aspect-[4/5] lg:aspect-[4/5]"
+        class="relative flex w-full flex-col overflow-hidden rounded-lg border-[3px] border-brass/40 bg-[#0e0e0e] transition-all duration-300 motion-safe:active:scale-[0.98] motion-safe:active:duration-100 sm:aspect-[4/5] lg:aspect-[4/5]"
       >
-        {sede.cover ? (
-          <Image
-            src={sede.cover.img}
-            alt={sede.cover.alt}
-            widths={[420, 640, 960]}
-            sizes="(min-width: 1024px) 480px, (min-width: 640px) 45vw, 100vw"
-            loading="lazy"
-            draggable="false"
-            class={`h-full w-full ${PHOTO_FX} object-cover transition-transform duration-[400ms] motion-safe:group-hover:scale-[1.04]`}
-          />
-        ) : (
-          <div class="flex h-full w-full flex-col items-center justify-center gap-3 text-brass/70">
-            <svg viewBox="0 0 24 24" class="h-16 w-16" fill="none" stroke="currentColor" stroke-width="0.9" aria-hidden="true">
-              <circle cx="12" cy="8" r="4" />
-              <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
+        {/* Foto: bloque propio 16:10 en móvil; a partir de sm vuelve a cubrir toda la tarjeta (como antes). */}
+        <div class="relative aspect-[16/10] w-full shrink-0 overflow-hidden sm:absolute sm:inset-0 sm:aspect-auto sm:h-full sm:w-full">
+          {sede.cover ? (
+            <Image
+              src={sede.cover.img}
+              alt={sede.cover.alt}
+              widths={[420, 640, 960]}
+              sizes="(min-width: 1024px) 480px, (min-width: 640px) 45vw, 100vw"
+              loading="lazy"
+              draggable="false"
+              class="h-full w-full object-cover object-[center_30%] saturate-[.92] contrast-[1.04] transition-transform duration-[400ms] motion-safe:group-hover:scale-[1.04] sm:object-[center_25%]"
+            />
+          ) : (
+            <div class="flex h-full w-full flex-col items-center justify-center gap-3 text-brass/70">
+              <svg viewBox="0 0 24 24" class="h-16 w-16" fill="none" stroke="currentColor" stroke-width="0.9" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
+              </svg>
+              <span class="text-sm font-medium uppercase tracking-[0.12em]">Fotos próximamente</span>
+            </div>
+          )}
+
+          {/* Degradado reforzado en móvil: la foto trae el letrero del local detrás. */}
+          <div class="sede-card-gradient-mobile pointer-events-none absolute inset-x-0 bottom-0 h-[60%] sm:hidden" aria-hidden="true" />
+          <div class="sede-card-gradient pointer-events-none absolute inset-x-0 bottom-0 hidden h-[55%] sm:block" aria-hidden="true" />
+
+          <span
+            data-select-check
+            class="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full border-2 border-night bg-gold text-night opacity-0 transition-opacity duration-200"
+            aria-hidden="true"
+          >
+            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
             </svg>
-            <span class="text-sm font-medium uppercase tracking-[0.12em]">Fotos próximamente</span>
+          </span>
+
+          {/* Móvil: solo el nombre de la sede sobre la foto. */}
+          <div class="pointer-events-none absolute inset-x-0 bottom-0 p-[18px] sm:hidden">
+            {sede.eyebrow && <p class={EYEBROW}>{sede.eyebrow}</p>}
+            <h3 class="text-2xl font-semibold leading-tight text-cream [text-shadow:0_1px_8px_rgba(0,0,0,0.6)]">{sede.nombre}</h3>
           </div>
-        )}
 
-        <div class="sede-card-gradient pointer-events-none absolute inset-x-0 bottom-0 h-[55%]" aria-hidden="true" />
+          {/* Tablet/escritorio: igual que antes (nombre, dirección y equipo sobre la foto). */}
+          <div class="pointer-events-none absolute inset-x-0 bottom-0 hidden p-[18px] sm:block lg:p-[28px]">
+            {sede.eyebrow && <p class={EYEBROW}>{sede.eyebrow}</p>}
+            <h3 class="text-2xl font-semibold leading-tight text-cream sm:text-3xl">{sede.nombre}</h3>
 
-        <span
-          data-select-check
-          class="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full border-2 border-night bg-gold text-night opacity-0 transition-opacity duration-200"
-          aria-hidden="true"
-        >
-          <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M5 12.5l4.5 4.5L19 7.5" />
-          </svg>
-        </span>
+            <div class="mt-3 flex gap-2.5">
+              <svg viewBox="0 0 24 24" class="mt-0.5 h-5 w-5 shrink-0 text-gold" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" stroke-linejoin="round" />
+                <circle cx="12" cy="9.5" r="2.6" />
+              </svg>
+              <address class="not-italic leading-snug text-cream/90">
+                {sede.direccion.map((line) => (
+                  <span class="block text-sm sm:text-base">{line}</span>
+                ))}
+              </address>
+            </div>
 
-        <div class="pointer-events-none absolute inset-x-0 bottom-0 p-[18px] lg:p-[28px]">
-          {sede.eyebrow && <p class={EYEBROW}>{sede.eyebrow}</p>}
-          <h3 class="text-2xl font-semibold leading-tight text-cream sm:text-3xl">{sede.nombre}</h3>
+            {team.length > 0 && (
+              <div class="mt-2">
+                <p class={EYEBROW}>Nuestro equipo</p>
+                <div class="mt-2 flex items-center">
+                  {team.slice(0, 5).map((m, i) => (
+                    <Image
+                      src={m.photo}
+                      alt={m.name}
+                      widths={[72, 108]}
+                      sizes="36px"
+                      loading="lazy"
+                      class:list={['h-9 w-9 rounded-full border-2 border-night object-cover', i > 0 && '-ml-2']}
+                    />
+                  ))}
+                  {team.length > 5 && (
+                    <span class="-ml-2 flex h-9 w-9 items-center justify-center rounded-full border-2 border-night bg-night text-xs font-semibold text-gold">
+                      +{team.length - 5}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
 
-          <div class="mt-3 flex gap-2.5">
+        {/* Móvil: panel sólido con dirección y equipo (en tablet/escritorio va todo sobre la foto, arriba). */}
+        <div class="flex flex-col gap-3 p-[18px] sm:hidden">
+          <div class="flex gap-2.5">
             <svg viewBox="0 0 24 24" class="mt-0.5 h-5 w-5 shrink-0 text-gold" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
               <path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" stroke-linejoin="round" />
               <circle cx="12" cy="9.5" r="2.6" />
@@ -102,7 +152,7 @@ const BTN_OUTLINE =
           </div>
 
           {team.length > 0 && (
-            <div class="mt-2">
+            <div>
               <p class={EYEBROW}>Nuestro equipo</p>
               <div class="mt-2 flex items-center">
                 {team.slice(0, 5).map((m, i) => (
@@ -172,10 +222,11 @@ const BTN_OUTLINE =
             </div>
           )}
 
-          <div class="sede-card-gradient pointer-events-none absolute inset-x-0 bottom-0 h-[45%]" aria-hidden="true" />
+          <div class="sede-card-gradient-mobile pointer-events-none absolute inset-x-0 bottom-0 h-[60%] sm:hidden" aria-hidden="true" />
+          <div class="sede-card-gradient pointer-events-none absolute inset-x-0 bottom-0 hidden h-[45%] sm:block" aria-hidden="true" />
           <div class="pointer-events-none absolute inset-x-0 bottom-0 p-[20px] lg:p-[24px]">
             {sede.eyebrow && <p class={EYEBROW}>{sede.eyebrow}</p>}
-            <h3 class="text-2xl font-semibold leading-tight text-cream sm:text-3xl">{sede.nombre}</h3>
+            <h3 class="text-2xl font-semibold leading-tight text-cream [text-shadow:0_1px_8px_rgba(0,0,0,0.6)] sm:[text-shadow:none]">{sede.nombre}</h3>
           </div>
         </div>
 
@@ -278,5 +329,8 @@ const BTN_OUTLINE =
 <style>
   .sede-card-gradient {
     background: linear-gradient(0deg, rgba(8, 8, 8, 0.85) 0%, rgba(8, 8, 8, 0) 100%);
+  }
+  .sede-card-gradient-mobile {
+    background: linear-gradient(0deg, rgba(8, 8, 8, 0.95) 0%, rgba(8, 8, 8, 0) 100%);
   }
 </style>
