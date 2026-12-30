@@ -20,6 +20,7 @@ export const promotions: Promotion[] = [
     price: 45,
     includes: [
       'Lavado',
+      'Asesoría',
       'Corte',
       'Styling (peinado con producto)',
       'Diseño de cejas',
